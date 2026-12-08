@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BHRT Admin Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d19;color:#f5f5f5;font-family:Arial,sans-serif}
+header{padding:22px 5%;background:#111a2b;border-bottom:1px solid #29354a}
+header h2{margin:0;color:#e8bd65}
+header p{color:#9ba9bd;margin:7px 0 0}
+main{max-width:1100px;margin:30px auto;padding:0 18px}
+h2{color:#e8bd65}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.card{background:#121d30;border:1px solid #29354a;padding:22px;border-radius:12px}
+.card small{color:#9ba9bd}
+.card h2{font-size:28px;margin:12px 0 0}
+.panel{background:#121d30;border:1px solid #29354a;border-radius:12px;padding:20px;margin-top:25px}
+input,select{width:100%;padding:12px;margin:8px 0 15px;background:#080d19;border:1px solid #35445d;border-radius:7px;color:white}
+button{padding:10px 15px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.add{background:#e8bd65;color:#111}
+.approve{background:#176b45;color:white}
+.reject{background:#8d3030;color:white}
+table{width:100%;border-collapse:collapse;margin-top:15px;min-width:650px}
+th,td{text-align:left;padding:13px;border-bottom:1px solid #29354a}
+th{color:#e8bd65}
+.table-wrap{overflow-x:auto}
+.status{color:#e8bd65}
+.notice{color:#ffca78;font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+<h2>BHRT — Admin Dashboard</h2>
+<p>Bharat Coin | Presale Management Prototype</p>
+</header>
+<main>
+<h2>Dashboard Overview</h2>
+<div class="cards">
+<div class="card"><small>Total Requests</small><h2 id="total">0</h2></div>
+<div class="card"><small>Pending</small><h2 id="pending">0</h2></div>
+<div class="card"><small>Approved</small><h2 id="approved">0</h2></div>
+<div class="card"><small>Rejected</small><h2 id="rejected">0</h2></div>
+</div>
+
+<div class="panel">
+<h2>Add Demo Payment Request</h2>
+<p class="notice">Demo only — do not enter real customer or payment information.</p>
+<form id="requestForm">
+<label>Buyer Name</label>
+<input id="buyer" placeholder="Demo buyer" required>
+<label>Payment Method</label>
+<select id="method">
+<option>UPI (Demo)</option>
+<option>USDT (Demo)</option>
+<option>TRX (Demo)</option>
+<option>BTC (Demo)</option>
+<option>ETH (Demo)</option>
+<option>BNB (Demo)</option>
+</select>
+<label>Amount (Demo)</label>
+<input id="amount" type="number" min="1" placeholder="100" required>
+<button class="add" type="submit">Add Demo Request</button>
+</form>
+</div>
+
+<div class="panel">
+<h2>Payment Requests</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Buyer</th><th>Method</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+</thead>
+<tbody id="requests">
+<tr><td colspan="5">No demo requests yet.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+<script>
+let requests=[];
+const form=document.getElementById("requestForm");
+function render(){
+document.getElementById("total").textContent=requests.length;
+document.getElementById("pending").textContent=requests.filter(x=>x.status==="Pending").length;
+document.getElementById("approved").textContent=requests.filter(x=>x.status==="Approved").length;
+document.getElementById("rejected").textContent=requests.filter(x=>x.status==="Rejected").length;
+const body=document.getElementById("requests");
+body.innerHTML="";
+if(!requests.length){
+body.innerHTML='<tr><td colspan="5">No demo requests yet.</td></tr>';
+return;
+}
+requests.forEach((r,i)=>{
+const tr=document.createElement("tr");
+[r.buyer,r.method,r.amount,r.status].forEach(value=>{
+const td=document.createElement("td");
+td.textContent=value;
+tr.appendChild(td);
+});
+const action=document.createElement("td");
+if(r.status==="Pending"){
+const yes=document.createElement("button");
+yes.textContent="Approve";
+yes.className="approve";
+yes.onclick=()=>{requests[i].status="Approved";render()};
+const no=document.createElement("button");
+no.textContent="Reject";
+no.className="reject";
+no.style.marginLeft="6px";
+no.onclick=()=>{requests[i].status="Rejected";render()};
+action.append(yes,no);
+}else{
+action.textContent="Completed";
+}
+tr.appendChild(action);
+body.appendChild(tr);
+});
+}
+form.addEventListener("submit",e=>{
+e.preventDefault();
+requests.push({
+buyer:document.getElementById("buyer").value,
+method:document.getElementById("method").value,
+amount:document.getElementById("amount").value,
+status:"Pending"
+});
+form.reset();
+render();
+});
+render();
+</script>
+</body>
+</html>
