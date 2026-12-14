@@ -83,28 +83,28 @@ Login
 </div>
 
 <div class="panel">
-<h2>Demo Payment Request</h2>
-<p class="notice">Demo only. These entries are temporary and are not real payment records.</p>
+  <h2>Real Payment Requests</h2>
+  <p class="notice">Live records from Supabase</p>
+  <button class="add" onclick="loadPayments()">Refresh Requests</button>
+  <p id="paymentMessage" class="notice"></p>
 
-<form id="requestForm">
-<label>Buyer Name</label>
-<input id="buyer" placeholder="Demo buyer" required>
-
-<label>Payment Method</label>
-<select id="method">
-<option>UPI (Demo)</option>
-<option>USDT (Demo)</option>
-<option>TRX (Demo)</option>
-<option>BTC (Demo)</option>
-<option>ETH (Demo)</option>
-<option>BNB (Demo)</option>
-</select>
-
-<label>Amount (Demo)</label>
-<input id="amount" type="number" min="1" placeholder="100" required>
-
-<button class="add" type="submit">Add Demo Request</button>
-</form>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Buyer Wallet</th>
+          <th>Network</th>
+          <th>Asset</th>
+          <th>TX Hash</th>
+          <th>Amount Received</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="realPayments">
+        <tr><td colspan="6">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <div class="panel">
@@ -238,80 +238,80 @@ db.auth.onAuthStateChange((event, session) => {
   showDashboard(session.user);
 });
 
-// DEMO DASHBOARD ONLY
-const form = document.getElementById("requestForm");
+// REAL SUPABASE PAYMENT DASHBOARD
+const paymentTable = document.getElementById("requests");
 
-function render() {
-  document.getElementById("total").textContent = requests.length;
-  document.getElementById("pending").textContent =
-    requests.filter(x => x.status === "Pending").length;
-  document.getElementById("approved").textContent =
-    requests.filter(x => x.status === "Approved").length;
-  document.getElementById("rejected").textContent =
-    requests.filter(x => x.status === "Rejected").length;
+async function loadPayments() {
+  paymentTable.innerHTML =
+    '<tr><td colspan="5">Loading payments...</td></tr>';
 
-  const body = document.getElementById("requests");
-  body.innerHTML = "";
+  try {
+    const { data, error } = await db
+      .from("crypto_payments")
+      .select(`
+        id,
+        buyer_wallet,
+        network,
+        asset,
+        tx_hash,
+        received_amount_raw,
+        status,
+        created_at
+      `)
+      .order("created_at", { ascending: false })
+      .limit(100);
 
-  if (!requests.length) {
-    body.innerHTML = '<tr><td colspan="5">No demo requests yet.</td></tr>';
-    return;
-  }
+    if (error) throw error;
 
-  requests.forEach((r, i) => {
-    const tr = document.createElement("tr");
+    const payments = data || [];
 
-    [r.buyer, r.method, r.amount, r.status].forEach(value => {
-      const td = document.createElement("td");
-      td.textContent = value;
-      tr.appendChild(td);
-    });
+    document.getElementById("total").textContent = payments.length;
+    document.getElementById("pending").textContent =
+      payments.filter(p => p.status === "pending_verification").length;
+    document.getElementById("approved").textContent =
+      payments.filter(p =>
+        ["approved", "delivery_pending", "delivered"].includes(p.status)
+      ).length;
+    document.getElementById("rejected").textContent =
+      payments.filter(p => p.status === "rejected").length;
 
-    const action = document.createElement("td");
+    paymentTable.innerHTML = "";
 
-    if (r.status === "Pending") {
-      const yes = document.createElement("button");
-      yes.textContent = "Approve";
-      yes.className = "approve";
-      yes.onclick = () => {
-        requests[i].status = "Approved";
-        render();
-      };
-
-      const no = document.createElement("button");
-      no.textContent = "Reject";
-      no.className = "reject";
-      no.style.marginLeft = "6px";
-      no.onclick = () => {
-        requests[i].status = "Rejected";
-        render();
-      };
-
-      action.append(yes, no);
-    } else {
-      action.textContent = "Completed";
+    if (!payments.length) {
+      paymentTable.innerHTML =
+        '<tr><td colspan="5">No payment records found.</td></tr>';
+      return;
     }
 
-    tr.appendChild(action);
-    body.appendChild(tr);
-  });
+    payments.forEach(payment => {
+      const tr = document.createElement("tr");
+
+      const values = [
+        payment.buyer_wallet,
+        `${payment.network} / ${payment.asset}`,
+        payment.tx_hash,
+        payment.status,
+        new Date(payment.created_at).toLocaleString()
+      ];
+
+      values.forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value || "-";
+        tr.appendChild(td);
+      });
+
+      paymentTable.appendChild(tr);
+    });
+
+  } catch (error) {
+    console.error("Payment loading error:", error);
+    paymentTable.innerHTML =
+      '<tr><td colspan="5">Error loading payments. Check RLS permissions.</td></tr>';
+  }
 }
 
-form.addEventListener("submit", e => {
-  e.preventDefault();
-
-  requests.push({
-    buyer: document.getElementById("buyer").value,
-    method: document.getElementById("method").value,
-    amount: document.getElementById("amount").value,
-    status: "Pending"
-  });
-
-  form.reset();
-  render();
-});
-
-render();
+// Load after admin dashboard opens
+loadPayments();
 </script>
 
 </body>
