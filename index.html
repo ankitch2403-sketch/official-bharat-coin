@@ -19,7 +19,7 @@
     <button class="menu-btn" id="menuToggle" aria-label="Open menu" aria-expanded="false">☰</button>
     <nav id="mainNav">
       <a href="#vision">Our Vision</a><a href="#token">BHRT Token</a><a href="#journey">Our Journey</a><a href="#faq">FAQs</a>
-      <a class="nav-pill" href="#connect">Join the Community <span>↗</span></a>
+      <a class="nav-pill" href="#presale">Purchase BHRT <span>↗</span></a>
     </nav>
   </header>
 
@@ -69,6 +69,43 @@
         <article><span>01</span><div class="value-symbol">◇</div><h3>Clarity</h3><p>Clear project information and accessible on-chain references.</p></article>
         <article><span>02</span><div class="value-symbol">✧</div><h3>Growth</h3><p>A steady approach to learning, development and future possibilities.</p></article>
         <article><span>03</span><div class="value-symbol">◎</div><h3>Community</h3><p>Open communication and a place to follow project updates.</p></article>
+      </div>
+    </section>
+
+    <section class="presale-section" id="presale">
+      <div class="wrap presale-wrap">
+        <div class="section-intro">
+          <div class="eyebrow"><i></i> BHRT PURCHASE</div>
+          <h2>Pay with <em>BSC USDT.</em></h2>
+          <p>Orders are created on the server and payments are checked on BNB Smart Chain. A submitted transaction is not verified until blockchain checks finish.</p>
+        </div>
+        <form class="purchase-card" id="purchaseForm">
+          <div class="purchase-grid">
+            <label>BHRT quantity
+              <input id="purchaseQuantity" type="number" min="1" max="400000000" step="0.000000000000000001" inputmode="decimal" required>
+            </label>
+            <label>Receiving wallet
+              <input id="buyerWallet" type="text" maxlength="42" placeholder="0x…" autocomplete="off" required>
+            </label>
+          </div>
+          <div id="turnstileWidget" class="turnstile-widget" aria-label="Human verification"></div>
+          <button class="button button-gold" id="createOrderButton" type="submit">Create BSC USDT order</button>
+          <p class="purchase-status" id="purchaseStatus" role="status" aria-live="polite">Purchases are paused until payment configuration and site verification are enabled.</p>
+          <div class="order-quote" id="orderQuote" hidden>
+            <h3>Order details</h3>
+            <dl>
+              <div><dt>Order</dt><dd id="quoteOrderId"></dd></div>
+              <div><dt>BHRT quantity</dt><dd id="quoteQuantity"></dd></div>
+              <div><dt>USDT due</dt><dd id="quoteAmount"></dd></div>
+              <div><dt>Send USDT to</dt><dd><code id="quoteAddress"></code></dd></div>
+              <div><dt>Quote expires</dt><dd id="quoteExpiry"></dd></div>
+            </dl>
+            <label>Transaction hash
+              <input id="paymentTxHash" type="text" maxlength="66" placeholder="0x…" autocomplete="off">
+            </label>
+            <button class="button button-outline" id="submitPaymentButton" type="button">Submit transaction for verification</button>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -148,7 +185,7 @@
       <div class="section-intro centered"><div class="eyebrow"><i></i> QUICK ANSWERS</div><h2>Good to <em>know.</em></h2></div>
       <details><summary>What is Bharat Coin?</summary><p>Bharat Coin (BHRT) is a BEP-20 token on BNB Smart Chain. This website provides project information and official links.</p></details>
       <details><summary>Where can I find the official token contract?</summary><p>The contract address is displayed in the BHRT Token section. You can open the linked BscScan page to view public contract information.</p></details>
-      <details><summary>Is a token sale currently available here?</summary><p>No token purchase or payment facility is active on this website at present. Follow official channels for any confirmed future announcement and published terms.</p></details>
+      <details><summary>Which payment method is supported?</summary><p>The purchase flow supports BSC USDT only. Orders remain unavailable while payment configuration is disabled.</p></details>
       <details><summary>Does BHRT promise a return or fixed profit?</summary><p>No. Digital asset prices can rise or fall, and no profit or return is guaranteed.</p></details>
       <details><summary>Has the contract been independently audited?</summary><p>This website does not claim an independent security audit. A verified source on a blockchain explorer is not the same as an independent audit.</p></details>
     </section>
@@ -166,6 +203,9 @@
     </div>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <script src="app-config.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>
