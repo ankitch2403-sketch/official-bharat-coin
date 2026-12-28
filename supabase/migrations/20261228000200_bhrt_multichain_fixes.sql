@@ -63,6 +63,119 @@ $function$;
 ALTER FUNCTION bhrt_private.addresses_match(text, text, text) OWNER TO postgres;
 REVOKE ALL ON FUNCTION bhrt_private.addresses_match(text, text, text) FROM PUBLIC, anon, authenticated, service_role;
 
+-- 1b. CRITICAL FIX: Both MAC verifiers previously called extensions.decode(),
+--     which does not exist (decode() lives in pg_catalog) and was silently
+--     caught by EXCEPTION WHEN OTHERS, causing every attestation to fail.
+CREATE OR REPLACE FUNCTION bhrt_private.verify_payment_attestation_mac(
+  p_key_id text, p_message text, p_signature text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  v_key bytea;
+  v_expected bytea;
+  v_supplied bytea;
+  v_diff integer := 0;
+  v_i integer;
+BEGIN
+  IF p_key_id IS NULL OR p_message IS NULL OR p_signature IS NULL
+     OR p_key_id !~ '^[A-Za-z0-9_-]{1,32}$'
+     OR p_signature !~* '^[0-9a-f]{64}$' THEN RETURN false; END IF;
+  SELECT k.key_material INTO v_key
+  FROM bhrt_private.delivery_attestation_keys AS k
+  WHERE k.key_id = p_key_id AND k.active = true
+    AND k.valid_from <= pg_catalog.clock_timestamp()
+    AND (k.accept_until IS NULL OR k.accept_until > pg_catalog.clock_timestamp());
+  IF NOT FOUND OR pg_catalog.octet_length(v_key) <> 32 THEN RETURN false; END IF;
+  v_expected := extensions.hmac(pg_catalog.convert_to(p_message, 'UTF8'), v_key, 'sha256');
+  v_supplied := pg_catalog.decode(pg_catalog.lower(p_signature), 'hex');
+  IF pg_catalog.octet_length(v_expected) <> 32 OR pg_catalog.octet_length(v_supplied) <> 32 THEN RETURN false; END IF;
+  FOR v_i IN 0..31 LOOP
+    v_diff := v_diff | (pg_catalog.get_byte(v_expected, v_i) # pg_catalog.get_byte(v_supplied, v_i));
+  END LOOP;
+  RETURN v_diff = 0;
+EXCEPTION WHEN OTHERS THEN
+  RETURN false;
+END;
+$function$;
+ALTER FUNCTION bhrt_private.verify_payment_attestation_mac(text, text, text) OWNER TO postgres;
+REVOKE ALL ON FUNCTION bhrt_private.verify_payment_attestation_mac(text, text, text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION bhrt_private.verify_delivery_attestation_mac(
+  p_key_id text, p_attestation_id uuid, p_outcome text, p_delivery_id uuid,
+  p_tx_hash text, p_chain_id bigint, p_contract text, p_treasury text,
+  p_destination text, p_amount_raw text, p_receipt_status integer,
+  p_result_code text, p_confirmations integer, p_block_hash text,
+  p_issued_at bigint, p_expires_at bigint, p_signature text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  v_key bytea;
+  v_expected bytea;
+  v_supplied bytea;
+  v_message text;
+  v_diff integer := 0;
+  v_i integer;
+BEGIN
+  IF p_key_id IS NULL OR p_attestation_id IS NULL OR p_outcome IS NULL
+     OR p_delivery_id IS NULL OR p_tx_hash IS NULL OR p_chain_id IS NULL
+     OR p_contract IS NULL OR p_treasury IS NULL OR p_destination IS NULL
+     OR p_amount_raw IS NULL OR p_receipt_status IS NULL OR p_result_code IS NULL
+     OR p_confirmations IS NULL OR p_block_hash IS NULL OR p_issued_at IS NULL
+     OR p_expires_at IS NULL OR p_signature IS NULL
+     OR p_key_id !~ '^[A-Za-z0-9_-]{1,32}$'
+     OR p_outcome NOT IN ('confirmed', 'failed')
+     OR p_tx_hash !~* '^0x[0-9a-f]{64}$'
+     OR p_contract !~* '^0x[0-9a-f]{40}$'
+     OR p_treasury !~* '^0x[0-9a-f]{40}$'
+     OR p_destination !~* '^0x[0-9a-f]{40}$'
+     OR p_amount_raw !~ '^[0-9]+$'
+     OR p_block_hash !~* '^0x[0-9a-f]{64}$'
+     OR p_signature !~* '^[0-9a-f]{64}$'
+     OR p_receipt_status NOT IN (0, 1)
+     OR p_result_code NOT IN ('SUCCESS', 'REVERTED', 'INVALID_TRANSFER')
+     OR p_confirmations < 1 THEN
+    RETURN false;
+  END IF;
+
+  SELECT k.key_material INTO v_key
+  FROM bhrt_private.delivery_attestation_keys AS k
+  WHERE k.key_id = p_key_id AND k.active = true
+    AND k.valid_from <= pg_catalog.clock_timestamp()
+    AND (k.accept_until IS NULL OR k.accept_until > pg_catalog.clock_timestamp());
+  IF NOT FOUND OR pg_catalog.octet_length(v_key) <> 32 THEN RETURN false; END IF;
+
+  v_message := pg_catalog.concat_ws('|',
+    'bhrt-delivery-attestation-v1', p_key_id, p_attestation_id::text,
+    p_outcome, p_delivery_id::text, pg_catalog.lower(p_tx_hash),
+    p_chain_id::text, pg_catalog.lower(p_contract), pg_catalog.lower(p_treasury),
+    pg_catalog.lower(p_destination), p_amount_raw, p_receipt_status::text,
+    p_result_code, p_confirmations::text, pg_catalog.lower(p_block_hash),
+    p_issued_at::text, p_expires_at::text
+  );
+  v_expected := extensions.hmac(pg_catalog.convert_to(v_message, 'UTF8'), v_key, 'sha256');
+  v_supplied := pg_catalog.decode(pg_catalog.lower(p_signature), 'hex');
+  IF pg_catalog.octet_length(v_expected) <> 32 OR pg_catalog.octet_length(v_supplied) <> 32 THEN
+    RETURN false;
+  END IF;
+  FOR v_i IN 0..31 LOOP
+    v_diff := v_diff | (pg_catalog.get_byte(v_expected, v_i) # pg_catalog.get_byte(v_supplied, v_i));
+  END LOOP;
+  RETURN v_diff = 0;
+EXCEPTION WHEN OTHERS THEN
+  RETURN false;
+END;
+$function$;
+ALTER FUNCTION bhrt_private.verify_delivery_attestation_mac(text, uuid, text, uuid, text, bigint, text, text, text, text, integer, text, integer, text, bigint, bigint, text) OWNER TO postgres;
+REVOKE ALL ON FUNCTION bhrt_private.verify_delivery_attestation_mac(text, uuid, text, uuid, text, bigint, text, text, text, text, integer, text, integer, text, bigint, bigint, text) FROM PUBLIC, anon, authenticated, service_role;
+
 -- 2. Replace create_bhrt_multichain_order_checkout to record rate metadata,
 --    enforce per-method precision/contract checks, and guard against dust subtotals.
 DROP FUNCTION IF EXISTS public.create_bhrt_multichain_order_checkout(text, text, numeric, text, text, numeric);
