@@ -230,7 +230,6 @@ try {
   // 3. Execute ALL migrations in exact order.
   const migrations = [
     "supabase/migrations/20261219143000_bhrt_presale_atomic_workflows.sql",
-    "supabase/migrations/20261221000100_bhrt_multichain_payments.sql",
     "supabase/migrations/20261227000100_bhrt_multichain_checkout.sql",
     "supabase/migrations/20261228000100_bhrt_multichain_verification.sql",
     "supabase/migrations/20261228000200_bhrt_multichain_fixes.sql",
