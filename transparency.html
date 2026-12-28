@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d17">
+  <meta name="description" content="Verifiable on-chain facts, contract permissions, treasury addresses, presale terms, pricing rules, and security disclosures for Bharat Coin (BHRT).">
+  <title>Transparency &amp; Verification — Bharat Coin (BHRT)</title>
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="stylesheet" href="style.css?v=3">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "name": "Bharat Coin (BHRT) Transparency Record",
+    "dateModified": "2026-12-28",
+    "url": "https://bharatcoin.online/transparency.html",
+    "description": "Public, verifiable on-chain parameters, presale pricing, treasury receiving addresses, and security disclosures for Bharat Coin (BHRT).",
+    "creator": {
+      "@type": "Organization",
+      "name": "Bharat Coin",
+      "url": "https://bharatcoin.online",
+      "email": "info@bharatcoin.online"
+    },
+    "keywords": ["BHRT", "Bharat Coin", "BEP-20", "BNB Smart Chain", "transparency", "presale"]
+  }
+  </script>
+</head>
+<body>
+  <div class="topline"><span class="topline-dot"></span> BHRT TRANSPARENCY RECORD <span class="topline-sep">•</span> LAST UPDATED 2026-12-28</div>
+  <header class="header">
+    <a class="brand" href="index.html">
+      <img src="bhrt_logo_final.svg" alt="Bharat Coin" onerror="this.src='logo.png'">
+      <span><b>BHARAT<span>COIN</span></b><small>BHRT DIGITAL TOKEN</small></span>
+    </a>
+    <button class="menu-btn" id="menuToggle" aria-label="Open menu" aria-expanded="false">☰</button>
+    <nav id="mainNav">
+      <a href="index.html#token">Token</a>
+      <a href="index.html#presale">Presale</a>
+      <a href="transparency.html" aria-current="page">Transparency</a>
+      <a href="legal.html">Privacy &amp; Risks</a>
+      <a class="nav-pill" href="index.html#presale">Back to Site <span>↗</span></a>
+    </nav>
+  </header>
+
+  <main class="section wrap">
+    <div class="section-intro">
+      <div class="eyebrow"><i></i> VERIFIABLE PUBLIC RECORD</div>
+      <h1>BHRT <em>Transparency.</em></h1>
+      <p class="intro-sub">This page presents verifiable on-chain parameters, treasury receiving addresses, presale rules, and honest status disclosures for both humans and automated systems. Last verified against public mainnet RPCs: <strong>2026-12-28</strong>.</p>
+    </div>
+
+    <div class="trust-grid">
+      <article class="trust-card">
+        <small>TOKEN CONTRACT (BSC MAINNET · CHAIN ID 56)</small>
+        <code class="addr">0x8e5D54b988062f962Bb6E353044Df73c91Cb088F</code>
+        <p>Name: <strong>Bharat Coin</strong> · Symbol: <strong>BHRT</strong> · Standard: <strong>BEP-20</strong> · Decimals: <strong>18</strong></p>
+        <a class="text-link" href="https://bscscan.com/address/0x8e5D54b988062f962Bb6E353044Df73c91Cb088F#code" target="_blank" rel="noopener">Verify contract source on BscScan ↗</a>
+      </article>
+      <article class="trust-card">
+        <small>TOTAL SUPPLY (ON-CHAIN totalSupply())</small>
+        <h3>1,000,000,000 BHRT</h3>
+        <p>Raw units: <code>1000000000000000000000000000</code>. Presale allocation cap: <strong>400,000,000 BHRT</strong> (40% of total supply, including bonuses). No vesting schedule is claimed here unless officially published.</p>
+      </article>
+      <article class="trust-card">
+        <small>CONTRACT OWNERSHIP (ON-CHAIN owner())</small>
+        <code class="addr">0x2901fb75268dc9679a6f32c9f3281561a1dce171</code>
+        <p>Ownership is <strong>not renounced</strong> as of 2026-12-28. Users should review verified source code on BscScan to assess any owner-restricted permissions.</p>
+      </article>
+      <article class="trust-card">
+        <small>AUDIT &amp; LIQUIDITY STATUS</small>
+        <h3>Not Independently Audited</h3>
+        <p>No independent third-party security audit is claimed or published. Verified source code on BscScan is not an audit. No DEX liquidity pool lock proof is published on this website.</p>
+      </article>
+    </div>
+
+    <section class="panel-block" id="presale-rules">
+      <h2>Presale Pricing &amp; Allocation Rules</h2>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Parameter</th><th>Value</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Base price</td><td><code>0.27778 USDT / 1,000 BHRT</code></td><td>Server-side exact arithmetic (never browser-supplied)</td></tr>
+            <tr><td>Bonus tier 1</td><td><code>5%</code></td><td>Order subtotal <strong>strictly above 50 USDT</strong></td></tr>
+            <tr><td>Bonus tier 2</td><td><code>10%</code></td><td>Order subtotal <strong>strictly above 100 USDT</strong></td></tr>
+            <tr><td>Presale allocation cap</td><td><code>400,000,000 BHRT</code></td><td>Includes bonuses; enforced atomically with PostgreSQL advisory lock</td></tr>
+            <tr><td>BHRT delivery network</td><td><code>BNB Smart Chain (BEP-20)</code></td><td>Always delivered to the buyer's BSC receiving wallet regardless of payment chain</td></tr>
+            <tr><td>Wallet separation</td><td>3 distinct roles</td><td>(1) Payment sender wallet, (2) Treasury receiving address, (3) BSC BHRT receiving wallet</td></tr>
+            <tr><td>Quote validity</td><td>30 minutes</td><td>Exchange rates fetched server-side; stale (&gt;120s) and future-dated (&gt;30s) rates rejected</td></tr>
+            <tr><td>Payment status</td><td><strong>Currently disabled</strong></td><td>All 6 methods remain disabled until live deployment and controlled tests are approved</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel-block" id="treasury">
+      <h2>Treasury Receiving Addresses &amp; Payment Networks</h2>
+      <p class="intro-sub">Always verify addresses character-by-character against this page and the checkout order summary. Never send funds on an unsupported network.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Network</th><th>Asset</th><th>Receiving Address</th><th>Token Contract</th><th>Decimals</th><th>Min Confs</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>BSC (56)</td><td>USDT (BEP-20)</td><td><code>0xA840bcA1db5338e4570B31353A1B0f2bD221531A</code></td><td><code>0x55d398326f99059fF775485246999027B3197955</code></td><td>18</td><td>15</td><td>Disabled</td></tr>
+            <tr><td>BSC (56)</td><td>BNB (native)</td><td><code>0xA840bcA1db5338e4570B31353A1B0f2bD221531A</code></td><td>native</td><td>18</td><td>15</td><td>Disabled</td></tr>
+            <tr><td>TRON</td><td>USDT (TRC-20)</td><td><code>TMj5h6C9pD47SjN8WxvB7sKpMWRrBgC2VW</code></td><td><code>TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t</code></td><td>6</td><td>20</td><td>Disabled</td></tr>
+            <tr><td>TRON</td><td>TRX (native)</td><td><code>TMj5h6C9pD47SjN8WxvB7sKpMWRrBgC2VW</code></td><td>native</td><td>6</td><td>20</td><td>Disabled</td></tr>
+            <tr><td>Ethereum (1)</td><td>ETH (native)</td><td><code>0xA840bcA1db5338e4570B31353A1B0f2bD221531A</code></td><td>native</td><td>18</td><td>12</td><td>Disabled</td></tr>
+            <tr><td>Bitcoin</td><td>BTC (mainnet)</td><td><code>bc1q8zduf88qyazy27rnza6ktjngx7pepjcujh7gmt</code></td><td>native</td><td>8</td><td>3</td><td>Disabled</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="token-footnote" style="text-align:left">On-chain verification note (2026-12-28): BSC &amp; Ethereum treasury address returned empty code (EOA). BSC USDT verified as symbol <code>USDT</code>, 18 decimals. TRON USDT verified as <code>TetherToken</code>, 6 decimals, valid Base58Check. TRON treasury address passed Base58Check and is not yet initialized on-chain (normal for an unused TRON address). Bitcoin treasury matched Blockstream Esplora mainnet.</p>
+    </section>
+
+    <section class="panel-block" id="disclosures">
+      <h2>Verification, Security &amp; Honest Disclosures</h2>
+      <ul class="disclosure-list">
+        <li><strong>Independent payment verification:</strong> Submitting a transaction hash never marks an order paid or allocates tokens. Server-side verifiers check network chain ID/genesis, receipt execution status, canonical block hash, sender, recipient, token contract, exact raw integer amount, transfer/log/output index, and confirmation depth before signing an HMAC attestation verified inside PostgreSQL.</li>
+        <li><strong>No external QR server leakage:</strong> The checkout never sends treasury addresses or order amounts to third-party QR image servers.</li>
+        <li><strong>No fabricated claims:</strong> This site does not publish unverified team biographies, partnerships, holder counts, exchange listings, liquidity lock claims, audit badges, testimonials, or profit guarantees.</li>
+        <li><strong>Risks:</strong> Digital assets are volatile and may lose all value. Blockchain transactions are irreversible. Exchange withdrawal fees can cause underpayments that require manual review. Smart-contract ownership is not renounced; review the source code on BscScan before participating.</li>
+      </ul>
+    </section>
+
+    <section class="panel-block" id="machine-readable">
+      <h2>Machine-Readable Summary (JSON)</h2>
+      <pre class="json-block" id="transparencyJson">{
+  "schema": "bhrt-transparency-v1",
+  "last_updated": "2026-12-28",
+  "token": {
+    "name": "Bharat Coin",
+    "symbol": "BHRT",
+    "network": "BNB Smart Chain",
+    "chain_id": 56,
+    "standard": "BEP-20",
+    "contract": "0x8e5d54b988062f962bb6e353044df73c91cb088f",
+    "decimals": 18,
+    "total_supply_tokens": "1000000000",
+    "on_chain_owner": "0x2901fb75268dc9679a6f32c9f3281561a1dce171",
+    "ownership_renounced": false,
+    "independent_audit_published": false,
+    "liquidity_lock_published": false
+  },
+  "presale": {
+    "price_usdt_per_1000_bhrt": "0.27778",
+    "bonus_over_50_usdt_percent": 5,
+    "bonus_over_100_usdt_percent": 10,
+    "allocation_cap_bhrt_inclusive": "400000000",
+    "delivery_network": "BSC",
+    "quote_expiry_minutes": 30,
+    "public_payments_enabled": false
+  },
+  "official_channels": {
+    "website": "https://bharatcoin.online",
+    "email": "info@bharatcoin.online",
+    "telegram": "https://t.me/BharatCoin_official",
+    "x": "https://x.com/CoinBharat7234",
+    "whitepaper": "https://bharatcoin.online/Bharat_Coin_Whitepaper_v1.0.pdf"
+  }
+}</pre>
+    </section>
+
+    <section class="panel-block" id="contact">
+      <h2>Official Documentation &amp; Contact</h2>
+      <p>Email: <a class="text-link" href="mailto:info@bharatcoin.online">info@bharatcoin.online</a> ·
+      <a class="text-link" href="Bharat_Coin_Whitepaper_v1.0.pdf" target="_blank" rel="noopener">Project Whitepaper ↗</a> ·
+      <a class="text-link" href="https://t.me/BharatCoin_official" target="_blank" rel="noopener">Telegram ↗</a> ·
+      <a class="text-link" href="https://x.com/CoinBharat7234" target="_blank" rel="noopener">X ↗</a> ·
+      <a class="text-link" href="legal.html">Privacy Policy &amp; Risk Disclosures</a></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-main">
+      <a class="brand" href="index.html"><img src="bhrt_logo_final.svg" alt="" onerror="this.src='logo.png'"><span><b>BHARAT<span>COIN</span></b><small>BHRT DIGITAL TOKEN</small></span></a>
+      <div class="footer-nav"><a href="index.html">Home</a><a href="transparency.html">Transparency</a><a href="legal.html">Privacy &amp; Risks</a><a href="mailto:info@bharatcoin.online">Contact</a></div>
+      <div class="footer-social"><a href="https://t.me/BharatCoin_official" target="_blank" rel="noopener">Telegram ↗</a><a href="https://x.com/CoinBharat7234" target="_blank" rel="noopener">X ↗</a></div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>© <span id="year">2026</span> Bharat Coin. All rights reserved.</span>
+      <p>Digital assets involve risk and may lose value. Information on this page is not financial, legal, or tax advice. Always verify contract addresses directly on BscScan.</p>
+    </div>
+  </footer>
+  <script type="module" src="script.js"></script>
+</body>
+</html>

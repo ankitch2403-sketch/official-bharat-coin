@@ -213,3 +213,40 @@ test("checkout UI and admin dashboard avoid secret exposure, external QR leaks a
     assert.doesNotMatch(source, /service_role|SUPABASE_SERVICE_ROLE_KEY|BHRT_DELIVERY_HMAC_KEY/);
   }
 });
+
+test("transparency and legal pages expose verifiable facts, valid JSON-LD, and honest disclosures", async () => {
+  const [indexHtml, transparencyHtml, legalHtml] = await Promise.all([
+    read("../index.html"),
+    read("../transparency.html"),
+    read("../legal.html"),
+  ]);
+  assert.match(indexHtml, /href="transparency\.html"/);
+  assert.match(indexHtml, /href="legal\.html"/);
+  assert.match(transparencyHtml, /0x8e5D54b988062f962Bb6E353044Df73c91Cb088F/);
+  assert.match(transparencyHtml, /1,000,000,000 BHRT/);
+  assert.match(transparencyHtml, /400,000,000 BHRT/);
+  assert.match(transparencyHtml, /0x2901fb75268dc9679a6f32c9f3281561a1dce171/);
+  assert.match(transparencyHtml, /not renounced/i);
+  assert.match(transparencyHtml, /Not Independently Audited/);
+  assert.match(transparencyHtml, /0\.27778 USDT/);
+  assert.match(transparencyHtml, /bc1q8zduf88qyazy27rnza6ktjngx7pepjcujh7gmt/);
+  assert.match(transparencyHtml, /TMj5h6C9pD47SjN8WxvB7sKpMWRrBgC2VW/);
+  assert.match(transparencyHtml, /TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t/);
+  assert.match(transparencyHtml, /0x55d398326f99059fF775485246999027B3197955/);
+  assert.match(transparencyHtml, /0xA840bcA1db5338e4570B31353A1B0f2bD221531A/);
+  assert.match(legalHtml, /Privacy Policy/);
+  assert.match(legalHtml, /Risk Disclosures/);
+  // Validate embedded JSON-LD and machine-readable summary parse cleanly
+  const ldMatch = transparencyHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ldMatch, "Missing JSON-LD block");
+  assert.equal(JSON.parse(ldMatch[1]).dateModified, "2026-12-28");
+  const jsonMatch = transparencyHtml.match(/id="transparencyJson">([\s\S]*?)<\/pre>/);
+  assert.ok(jsonMatch, "Missing machine-readable JSON summary");
+  const summary = JSON.parse(jsonMatch[1]);
+  assert.equal(summary.presale.public_payments_enabled, false);
+  assert.equal(summary.token.independent_audit_published, false);
+  assert.equal(summary.token.ownership_renounced, false);
+  for (const page of [transparencyHtml, legalHtml]) {
+    assert.doesNotMatch(page, /api\.qrserver\.com|service_role|BHRT_DELIVERY_HMAC_KEY/);
+  }
+});
