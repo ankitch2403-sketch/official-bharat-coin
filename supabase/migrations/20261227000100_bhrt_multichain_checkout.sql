@@ -8,29 +8,6 @@ ALTER TABLE public.purchase_orders
 ALTER TABLE public.crypto_payments
   ADD COLUMN IF NOT EXISTS payment_sender_wallet text;
 
--- Rates are operator-controlled database configuration. Ignore any rate
--- supplied by a checkout client.
-ALTER TABLE public.payment_network_config
-  ADD COLUMN IF NOT EXISTS usdt_per_asset numeric;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'payment_network_config_usdt_per_asset_positive'
-      AND conrelid = 'public.payment_network_config'::regclass
-  ) THEN
-    ALTER TABLE public.payment_network_config
-      ADD CONSTRAINT payment_network_config_usdt_per_asset_positive
-      CHECK (usdt_per_asset IS NULL OR usdt_per_asset > 0);
-  END IF;
-END;
-$$;
-
-UPDATE public.payment_network_config
-SET usdt_per_asset = 1
-WHERE asset = 'USDT';
-
 -- Preserve the original BSC receiving wallet.
 UPDATE public.purchase_orders
 SET bhrt_receiving_wallet = buyer_wallet
@@ -83,6 +60,10 @@ BEGIN
     RAISE EXCEPTION 'Invalid BHRT quantity';
   END IF;
 
+  IF p_asset_to_usdt_rate IS NULL OR p_asset_to_usdt_rate <= 0 THEN
+    RAISE EXCEPTION 'A positive server-quoted asset to USDT rate is required';
+  END IF;
+
   IF p_network NOT IN ('BSC', 'TRON', 'BITCOIN', 'ETHEREUM') THEN
     RAISE EXCEPTION 'Unsupported network';
   END IF;
@@ -94,6 +75,10 @@ BEGIN
     OR (p_network = 'ETHEREUM' AND p_asset = 'ETH')
   ) THEN
     RAISE EXCEPTION 'Unsupported network and asset combination';
+  END IF;
+
+  IF p_asset = 'USDT' AND p_asset_to_usdt_rate <> 1 THEN
+    RAISE EXCEPTION 'USDT rate must equal 1';
   END IF;
 
   -- Validate payment sender address format.
@@ -118,8 +103,7 @@ BEGIN
 
   IF NOT FOUND
      OR v_config.receiving_address IS NULL
-     OR v_config.decimals IS NULL
-     OR v_config.usdt_per_asset IS NULL THEN
+     OR v_config.decimals IS NULL THEN
     RAISE EXCEPTION 'Payment method unavailable';
   END IF;
 
@@ -149,9 +133,9 @@ BEGIN
     RAISE EXCEPTION 'Bonus-inclusive BHRT quantity exceeds presale cap';
   END IF;
 
-  -- Retain p_asset_to_usdt_rate for draft-RPC compatibility only. It is
-  -- deliberately ignored; the configured database rate is authoritative.
-  v_payment_amount := v_subtotal / v_config.usdt_per_asset;
+  -- This SECURITY DEFINER RPC is service-role-only. The Edge Function supplies
+  -- a fresh provider rate; browser clients cannot invoke this RPC directly.
+  v_payment_amount := v_subtotal / p_asset_to_usdt_rate;
   v_payment_raw := round(
     v_payment_amount * power(10::numeric, v_config.decimals)
   );
@@ -238,7 +222,7 @@ BEGIN
     p_asset,
     v_payment_amount,
     v_payment_raw,
-    v_config.usdt_per_asset,
+    p_asset_to_usdt_rate,
     v_config.receiving_address,
     now() + interval '30 minutes'
   )
@@ -251,15 +235,19 @@ BEGIN
   RETURN jsonb_build_object(
     'order_id', v_order.id,
     'quote', jsonb_build_object(
-      'bhrt_quantity', v_order.total_bhrt,
+      'bhrt_quantity', v_order.total_bhrt::text,
+      'base_bhrt_quantity', v_order.bhrt_quantity::text,
+      'bonus_bhrt', v_order.bonus_bhrt::text,
       'bonus_percent', v_order.bonus_percent,
-      'expected_payment_amount', v_order.expected_payment_amount,
+      'expected_payment_amount', v_order.expected_payment_amount::text,
       'expected_payment_amount_raw', v_order.expected_payment_amount_raw::text,
       'receiving_address', v_order.receiving_address_snapshot,
       'quote_expires_at', v_order.quote_expires_at,
       'payment_network', v_order.payment_network,
       'payment_asset', v_order.payment_asset,
       'asset_to_usdt_rate', v_order.asset_to_usdt_rate,
+      'decimals', v_config.decimals,
+      'min_confirmations', v_config.min_confirmations,
       'payment_sender_wallet', trim(p_payment_sender_wallet),
       'bhrt_receiving_wallet', trim(p_bhrt_receiving_wallet)
     )

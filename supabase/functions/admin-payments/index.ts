@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
       return json({ success: true, dashboard: data });
     }
     if (action === "approve" || action === "reject") {
-      const { data, error } = await db.rpc("admin_review_bhrt_payment", {
+      const { data, error } = await db.rpc("admin_review_bhrt_multichain_payment", {
         p_payment_id: body.payment_id,
         p_decision: action === "approve" ? "approved" : "rejected",
         p_note: body.note || null,

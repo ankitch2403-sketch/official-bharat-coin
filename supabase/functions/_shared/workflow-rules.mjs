@@ -1,5 +1,5 @@
 
-import { getPaymentMethod } from "./payment-methods.mjs";
+import { decimalToRaw, getPaymentMethod } from "./payment-methods.mjs";
 
 export const ALLOWED_BROWSER_ORIGINS = Object.freeze([
   "https://bharatcoin.online",
@@ -85,6 +85,25 @@ export function calculateBhrtQuote(quantity) {
     totalUnits,
     paymentRaw,
   };
+}
+
+export function quantityForUsdtAmount(amount) {
+  const targetRaw = decimalToRaw(amount, 18);
+  const estimate = (targetRaw * USDT_RAW_DENOMINATOR_PER_TOKEN + BHRT_PRICE_NUMERATOR / 2n) / BHRT_PRICE_NUMERATOR;
+  for (let distance = 0n; distance <= 10_000n; distance += 1n) {
+    for (const candidate of distance === 0n ? [estimate] : [estimate - distance, estimate + distance]) {
+      if (candidate <= 0n || candidate > BHRT_PRESALE_CAP_UNITS) continue;
+      try {
+        const quote = calculateBhrtQuote(candidate);
+        if (quote.paymentRaw === targetRaw) {
+          const whole = candidate / 10n ** 18n;
+          const fraction = (candidate % 10n ** 18n).toString().padStart(18, "0").replace(/0+$/, "");
+          return { quantity: fraction ? `${whole}.${fraction}` : whole.toString(), quote };
+        }
+      } catch { /* A candidate near the allocation cap may include an invalid bonus. */ }
+    }
+  }
+  throw new Error("USDT amount cannot be represented at BHRT token precision");
 }
 
 export function formatUsdtRaw(value) {

@@ -10,8 +10,11 @@
 .purchase-card{background:#121d30;border:1px solid rgba(217,180,107,.25);padding:28px;border-radius:5px}
 .purchase-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .purchase-card label{display:block;color:#d4dbe6;font-size:11px;font-weight:600;margin-bottom:14px}
+.purchase-card label[hidden]{display:none}
 .purchase-card input{display:block;width:100%;margin-top:7px;padding:12px;background:#080d19;border:1px solid #35445d;border-radius:4px;color:white;font:inherit;box-sizing:border-box}
+.purchase-card select{display:block;width:100%;margin-top:7px;padding:12px;background:#080d19;border:1px solid #35445d;border-radius:4px;color:white;font:inherit;box-sizing:border-box}
 .purchase-card input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.purchase-card select:focus{outline:2px solid var(--gold);outline-offset:1px}
 .purchase-card button{cursor:pointer}
 .purchase-card button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .turnstile-widget{min-height:0;margin:5px 0 14px}
@@ -23,5 +26,7 @@
 .order-quote dl>div{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:11px}
 .order-quote dt{color:#8492a6}.order-quote dd{margin:0;overflow-wrap:anywhere}
 .order-quote code{color:var(--gold2);font-size:10px;overflow-wrap:anywhere}
+.payment-qr{display:block;background:#fff;border:8px solid #fff;border-radius:4px;margin:14px 0 20px;image-rendering:pixelated}
+.payment-qr[hidden]{display:none}
 @media(max-width:760px){.presale-section{padding:65px 0}.presale-wrap{grid-template-columns:1fr;gap:20px}.purchase-card{padding:22px 18px}}
 @media(max-width:430px){.purchase-grid{grid-template-columns:1fr;gap:0}.order-quote dl>div{grid-template-columns:100px 1fr}}

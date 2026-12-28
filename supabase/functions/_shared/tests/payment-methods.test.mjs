@@ -5,7 +5,7 @@ import {
   validatePaymentSenderWallet, validateBhrtReceivingWallet,
   validateReceivingWallet, classifyRawAmount,
 } from "../payment-methods.mjs";
-import { calculateBhrtQuote, formatUsdtRaw, assertUniqueTransaction } from "../workflow-rules.mjs";
+import { calculateBhrtQuote, formatUsdtRaw, assertUniqueTransaction, quantityForUsdtAmount } from "../workflow-rules.mjs";
 
 test("all six intended payment methods are defined with correct base precision", () => {
   assert.equal(getPaymentMethod("BSC", "USDT").decimals, 18);
@@ -77,6 +77,16 @@ test("price and bonus rules use strict 50 and 100 USDT thresholds", () => {
   assert.equal(calculateBhrtQuote("100000").bonusPercent, 0);
   assert.equal(calculateBhrtQuote("200000").bonusPercent, 5);
   assert.equal(calculateBhrtQuote("400000").bonusPercent, 10);
+});
+
+test("USDT budget input resolves to an exact BHRT base quantity and preserves the requested raw amount", () => {
+  for (const amount of ["1", "50", "55.556", "100", "111.112", "250.123456789012345678"]) {
+    const result = quantityForUsdtAmount(amount);
+    assert.equal(result.quote.paymentRaw, decimalToRaw(amount, 18));
+    assert.equal(calculateBhrtQuote(result.quantity).totalUnits, result.quote.totalUnits);
+  }
+  assert.throws(() => quantityForUsdtAmount("0"), /positive/);
+  assert.throws(() => quantityForUsdtAmount("1.0000000000000000001"), /too many/);
 });
 
 test("raw conversions round trip at each payment asset precision", () => {

@@ -76,16 +76,39 @@
       <div class="wrap presale-wrap">
         <div class="section-intro">
           <div class="eyebrow"><i></i> BHRT PURCHASE</div>
-          <h2>Pay with <em>BSC USDT.</em></h2>
-          <p>Orders are created on the server and payments are checked on BNB Smart Chain. A submitted transaction is not verified until blockchain checks finish.</p>
+          <h2>Join the presale <em>securely.</em></h2>
+          <p>Payment methods appear as selectable only after their network verifier is configured and enabled. BHRT delivery always uses BNB Smart Chain.</p>
         </div>
         <form class="purchase-card" id="purchaseForm">
           <div class="purchase-grid">
-            <label>BHRT quantity
-              <input id="purchaseQuantity" type="number" min="1" max="400000000" step="0.000000000000000001" inputmode="decimal" required>
+            <label>Payment method
+              <select id="paymentMethod" required>
+                <option value="" selected disabled>Choose a payment method</option>
+                <option value="BSC:USDT" disabled>BSC · USDT (BEP20) · unavailable</option>
+                <option value="BSC:BNB" disabled>BSC · BNB native · unavailable</option>
+                <option value="TRON:USDT" disabled>TRON · USDT (TRC20) · unavailable</option>
+                <option value="TRON:TRX" disabled>TRON · TRX native · unavailable</option>
+                <option value="ETHEREUM:ETH" disabled>Ethereum · ETH native · unavailable</option>
+                <option value="BITCOIN:BTC" disabled>Bitcoin · BTC · unavailable</option>
+              </select>
             </label>
-            <label>Receiving wallet
+            <label>Calculate by
+              <select id="amountMode">
+                <option value="bhrt" selected>BHRT quantity</option>
+                <option value="usdt">USDT budget</option>
+              </select>
+            </label>
+            <label id="quantityInputLabel">BHRT quantity
+              <input id="purchaseQuantity" type="text" inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" maxlength="40" autocomplete="off" required>
+            </label>
+            <label id="usdtInputLabel" hidden>USDT budget
+              <input id="purchaseUsdtAmount" type="text" inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" maxlength="40" autocomplete="off" disabled>
+            </label>
+            <label>BHRT receiving wallet (BSC)
               <input id="buyerWallet" type="text" maxlength="42" placeholder="0x…" autocomplete="off" required>
+            </label>
+            <label>Payment sender wallet
+              <input id="paymentSenderWallet" type="text" maxlength="90" placeholder="Wallet sending the selected asset" autocomplete="off" required>
             </label>
           </div>
           <div id="turnstileWidget" class="turnstile-widget" aria-label="Human verification"></div>
@@ -98,12 +121,15 @@
               <div><dt>Base BHRT</dt><dd id="quoteBaseQuantity"></dd></div>
               <div><dt>Bonus</dt><dd id="quoteBonus"></dd></div>
               <div><dt>Total BHRT</dt><dd id="quoteQuantity"></dd></div>
-              <div><dt>USDT due</dt><dd id="quoteAmount"></dd></div>
-              <div><dt>Send USDT to</dt><dd><code id="quoteAddress"></code></dd></div>
+              <div><dt id="quoteAmountLabel">Crypto due</dt><dd id="quoteAmount"></dd></div>
+              <div><dt>Network and asset</dt><dd id="quoteMethod"></dd></div>
+              <div><dt>Send payment to</dt><dd><code id="quoteAddress"></code> <button id="copyPaymentAddress" class="copy-btn" type="button">Copy</button></dd></div>
+              <div><dt>Minimum confirmations</dt><dd id="quoteConfirmations"></dd></div>
               <div><dt>Quote expires</dt><dd id="quoteExpiry"></dd></div>
             </dl>
+            <img id="paymentQr" class="payment-qr" alt="Payment instructions QR code" width="180" height="180" hidden referrerpolicy="no-referrer">
             <label>Transaction hash
-              <input id="paymentTxHash" type="text" maxlength="66" placeholder="0x…" autocomplete="off">
+              <input id="paymentTxHash" type="text" maxlength="90" placeholder="Transaction hash" autocomplete="off">
             </label>
             <button class="button button-outline" id="submitPaymentButton" type="button">Submit transaction for verification</button>
           </div>

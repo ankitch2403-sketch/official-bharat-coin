@@ -1,0 +1,22 @@
+project_id = "bhrt-local"
+
+[functions.create-order]
+verify_jwt = false
+
+[functions.submit-payment]
+verify_jwt = false
+
+[functions.verify-payment]
+verify_jwt = false
+
+[functions.payment-methods]
+verify_jwt = false
+
+[functions.order-status]
+verify_jwt = false
+
+[functions.admin-payments]
+verify_jwt = false
+
+[functions.verify-delivery]
+verify_jwt = false

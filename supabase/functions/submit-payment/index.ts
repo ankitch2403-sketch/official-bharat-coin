@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkOrigin, corsHeaders, isTxHash, isWallet, json as jsonResponse } from "../_shared/http.ts";
+import { checkOrigin, corsHeaders, json as jsonResponse } from "../_shared/http.ts";
+import { getPaymentMethod, validatePaymentSenderWallet, validateTxHash } from "../_shared/payment-methods.mjs";
 
 Deno.serve(async (req) => {
   const json = (data: unknown, status = 200) => jsonResponse(data, status, req);
@@ -12,8 +13,12 @@ Deno.serve(async (req) => {
     const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
     if (!url || !serviceKey || !turnstileSecret) return json({ error: "Server configuration missing" }, 500);
     const body = await req.json();
-    if (body.network !== "BSC" || body.asset !== "USDT") return json({ error: "Only BSC USDT is supported" }, 400);
-    if (!isWallet(body.buyer_wallet) || !isTxHash(body.tx_hash)) return json({ error: "Invalid wallet or transaction hash" }, 400);
+    const network = String(body.network || "").toUpperCase();
+    const asset = String(body.asset || "").toUpperCase();
+    try { getPaymentMethod(network, asset); }
+    catch { return json({ error: "Unsupported payment method" }, 400); }
+    const sender = body.payment_sender_wallet || body.buyer_wallet;
+    if (!validatePaymentSenderWallet(network, sender) || !validateTxHash(network, body.tx_hash)) return json({ error: "Invalid sender wallet or transaction hash" }, 400);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(body.order_id || ""))) return json({ error: "Invalid order ID" }, 400);
     if (typeof body.turnstile_token !== "string" || !body.turnstile_token) return json({ error: "CAPTCHA verification required" }, 400);
     const challenge = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
@@ -24,8 +29,12 @@ Deno.serve(async (req) => {
     const captcha = await challenge.json();
     if (!captcha.success || captcha.hostname !== "bharatcoin.online") return json({ error: "CAPTCHA verification failed" }, 403);
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await db.rpc("submit_bhrt_payment", {
-      p_order_id: body.order_id, p_buyer_wallet: body.buyer_wallet, p_tx_hash: body.tx_hash.toLowerCase(),
+    const { data, error } = await db.rpc("submit_bhrt_multichain_payment", {
+      p_order_id: body.order_id,
+      p_network: network,
+      p_asset: asset,
+      p_payment_sender_wallet: sender,
+      p_tx_hash: body.tx_hash.toLowerCase(),
     });
     if (error) {
       const duplicate = error.code === "23505";

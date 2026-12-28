@@ -48,11 +48,21 @@ export function canonicalPaymentAttestation(value) {
     throw new Error('Invalid payment attestation identifier');
   }
   if (!/^[A-Za-z0-9_-]{1,32}$/.test(String(value.key_id))) throw new Error('Invalid attestation key id');
-  if (!/^0x[0-9a-f]{64}$/i.test(String(value.tx_hash)) || !/^0x[0-9a-f]{64}$/i.test(String(value.block_hash))) {
+  if (!/^(?:0x)?[0-9a-f]{64}$/i.test(String(value.tx_hash)) || !/^(?:0x)?[0-9a-f]{64}$/i.test(String(value.block_hash))) {
     throw new Error('Invalid payment transaction or block hash');
   }
-  for (const field of ['token_contract', 'sender', 'recipient']) {
-    if (!/^0x[0-9a-f]{40}$/i.test(String(value[field]))) throw new Error(`Invalid payment ${field}`);
+  if (String(value.token_contract) !== 'native'
+      && !/^0x[0-9a-f]{40}$/i.test(String(value.token_contract))
+      && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(String(value.token_contract))) {
+    throw new Error('Invalid payment token contract');
+  }
+  for (const field of ['sender', 'recipient']) {
+    const address = String(value[field]);
+    if (!/^0x[0-9a-f]{40}$/i.test(address)
+        && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)
+        && !/^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(address)) {
+      throw new Error(`Invalid payment ${field}`);
+    }
   }
   if (!/^[0-9]+$/.test(String(value.amount_raw))) throw new Error('Invalid raw payment amount');
   if (!['EXACT', 'UNDERPAID', 'OVERPAID'].includes(value.result_code)) throw new Error('Invalid payment attestation result');
