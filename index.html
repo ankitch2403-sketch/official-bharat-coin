@@ -99,20 +99,33 @@
               </select>
             </label>
             <label id="quantityInputLabel">BHRT quantity
-              <input id="purchaseQuantity" type="text" inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" maxlength="40" autocomplete="off" required>
+              <input id="purchaseQuantity" type="text" inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" maxlength="40" autocomplete="off" placeholder="e.g. 100000" required>
             </label>
             <label id="usdtInputLabel" hidden>USDT budget
-              <input id="purchaseUsdtAmount" type="text" inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" maxlength="40" autocomplete="off" disabled>
+              <input id="purchaseUsdtAmount" type="text" inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,18})?" maxlength="40" autocomplete="off" placeholder="e.g. 50" disabled>
             </label>
             <label>BHRT receiving wallet (BSC)
-              <input id="buyerWallet" type="text" maxlength="42" placeholder="0x…" autocomplete="off" required>
+              <input id="buyerWallet" type="text" maxlength="42" placeholder="0x… (receives BHRT on BNB Smart Chain)" autocomplete="off" required>
             </label>
-            <label>Payment sender wallet
+            <label><span id="senderWalletLabel">Payment sender wallet</span>
               <input id="paymentSenderWallet" type="text" maxlength="90" placeholder="Wallet sending the selected asset" autocomplete="off" required>
             </label>
           </div>
+          <div class="quote-preview" id="quotePreview" aria-live="polite">
+            <div class="quote-preview-head">
+              <strong>Estimated BHRT Breakdown</strong>
+              <span>0.27778 USDT per 1,000 BHRT</span>
+            </div>
+            <dl>
+              <div><dt>Base BHRT</dt><dd id="previewBaseQuantity">—</dd></div>
+              <div><dt>USDT subtotal</dt><dd id="previewUsdtSubtotal">—</dd></div>
+              <div><dt>Bonus tier</dt><dd id="previewBonus">—</dd></div>
+              <div><dt>Total BHRT (BSC)</dt><dd id="previewTotalQuantity">—</dd></div>
+            </dl>
+            <small class="bonus-rules">Bonus rules: strictly above 50 USDT = 5% · strictly above 100 USDT = 10% · cap 400,000,000 BHRT (including bonuses). Exact crypto amount is locked server-side when you create the order.</small>
+          </div>
           <div id="turnstileWidget" class="turnstile-widget" aria-label="Human verification"></div>
-          <button class="button button-gold" id="createOrderButton" type="submit">Create BSC USDT order</button>
+          <button class="button button-gold" id="createOrderButton" type="submit">Create presale order</button>
           <p class="purchase-status" id="purchaseStatus" role="status" aria-live="polite">Purchases are paused until payment configuration and site verification are enabled.</p>
           <div class="order-quote" id="orderQuote" hidden>
             <h3>Order details</h3>
@@ -121,17 +134,50 @@
               <div><dt>Base BHRT</dt><dd id="quoteBaseQuantity"></dd></div>
               <div><dt>Bonus</dt><dd id="quoteBonus"></dd></div>
               <div><dt>Total BHRT</dt><dd id="quoteQuantity"></dd></div>
-              <div><dt id="quoteAmountLabel">Crypto due</dt><dd id="quoteAmount"></dd></div>
+              <div><dt>USDT subtotal</dt><dd id="quoteSubtotalUsdt"></dd></div>
+              <div><dt id="quoteAmountLabel">Crypto due</dt><dd><strong id="quoteAmount"></strong> <button id="copyPaymentAmount" class="copy-btn" type="button">Copy</button></dd></div>
               <div><dt>Network and asset</dt><dd id="quoteMethod"></dd></div>
+              <div id="quoteRateRow" hidden><dt>Locked rate</dt><dd id="quoteRate"></dd></div>
+              <div id="quoteContractRow" hidden><dt>Token contract</dt><dd><code id="quoteContract"></code></dd></div>
               <div><dt>Send payment to</dt><dd><code id="quoteAddress"></code> <button id="copyPaymentAddress" class="copy-btn" type="button">Copy</button></dd></div>
+              <div><dt>BHRT delivery (BSC)</dt><dd><code id="quoteBhrtWallet"></code></dd></div>
               <div><dt>Minimum confirmations</dt><dd id="quoteConfirmations"></dd></div>
-              <div><dt>Quote expires</dt><dd id="quoteExpiry"></dd></div>
+              <div><dt>Quote expires</dt><dd><span id="quoteExpiry"></span> <span id="quoteCountdown" class="countdown-chip"></span></dd></div>
             </dl>
-            <img id="paymentQr" class="payment-qr" alt="Payment instructions QR code" width="180" height="180" hidden referrerpolicy="no-referrer">
+            <div class="qr-security-note" id="paymentUriBox">
+              <small>PAYMENT URI (LOCAL — NO THIRD-PARTY QR SERVER USED)</small>
+              <code id="paymentUriText"></code>
+              <button id="copyPaymentUri" class="copy-btn" type="button">Copy URI</button>
+              <p>For your security, this checkout does not send order addresses or amounts to external QR image servers. Always verify the copied receiving address, network, and exact amount character-by-character before sending.</p>
+            </div>
+            <div class="payment-instructions">
+              <strong>Important payment &amp; risk instructions</strong>
+              <ul>
+                <li>Send the <strong>exact</strong> amount shown above on the <strong>exact</strong> selected network. Sending on the wrong network can cause irreversible loss.</li>
+                <li>If withdrawing from an exchange, account for withdrawal fees so the exact net amount arrives on-chain. Underpayments and overpayments cannot be auto-allocated and require manual review.</li>
+                <li>BHRT tokens are always delivered on <strong>BNB Smart Chain (BEP-20)</strong> to your BHRT receiving wallet, after independent blockchain verification and admin approval.</li>
+                <li>Digital assets involve risk and may lose value. Do not send funds after the quote expires.</li>
+              </ul>
+            </div>
             <label>Transaction hash
               <input id="paymentTxHash" type="text" maxlength="90" placeholder="Transaction hash" autocomplete="off">
             </label>
-            <button class="button button-outline" id="submitPaymentButton" type="button">Submit transaction for verification</button>
+            <div class="quote-actions">
+              <button class="button button-outline" id="submitPaymentButton" type="button">Submit transaction for verification</button>
+              <button class="copy-btn" id="refreshStatusButton" type="button" hidden>Refresh status</button>
+            </div>
+            <div class="status-card" id="paymentStatusCard" hidden>
+              <div class="status-card-head">
+                <strong>Tracking Status</strong>
+                <span class="status-badge" id="statusBadge">pending_payment</span>
+              </div>
+              <dl>
+                <div><dt>Confirmations</dt><dd id="statusConfirmations">0</dd></div>
+                <div><dt>Amount received (raw)</dt><dd id="statusReceivedRaw">—</dd></div>
+                <div><dt>Verification note</dt><dd id="statusNote">—</dd></div>
+                <div id="statusDeliveryRow" hidden><dt>BSC delivery TX</dt><dd><code id="statusDeliveryTx"></code></dd></div>
+              </dl>
+            </div>
           </div>
         </form>
       </div>
@@ -213,7 +259,7 @@
       <div class="section-intro centered"><div class="eyebrow"><i></i> QUICK ANSWERS</div><h2>Good to <em>know.</em></h2></div>
       <details><summary>What is Bharat Coin?</summary><p>Bharat Coin (BHRT) is a BEP-20 token on BNB Smart Chain. This website provides project information and official links.</p></details>
       <details><summary>Where can I find the official token contract?</summary><p>The contract address is displayed in the BHRT Token section. You can open the linked BscScan page to view public contract information.</p></details>
-      <details><summary>Which payment method is supported?</summary><p>The purchase flow supports BSC USDT only. Orders remain unavailable while payment configuration is disabled.</p></details>
+      <details><summary>Which payment methods are supported?</summary><p>The checkout is built for six payment methods: BSC USDT (BEP-20), BSC BNB (native), TRON USDT (TRC-20), TRON TRX (native), Ethereum ETH (native), and Bitcoin BTC (mainnet). All six remain disabled until their network verifiers and configurations are approved. BHRT token delivery always occurs on BNB Smart Chain.</p></details>
       <details><summary>Does BHRT promise a return or fixed profit?</summary><p>No. Digital asset prices can rise or fall, and no profit or return is guaranteed.</p></details>
       <details><summary>Has the contract been independently audited?</summary><p>This website does not claim an independent security audit. A verified source on a blockchain explorer is not the same as an independent audit.</p></details>
     </section>

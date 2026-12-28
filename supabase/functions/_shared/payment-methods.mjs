@@ -160,6 +160,23 @@ export function validateReceivingWallet(network, wallet) {
   return validatePaymentSenderWallet(network, wallet);
 }
 
+// Address comparison matches SQL bhrt_private.addresses_match:
+// case-insensitive for EVM hex and Bitcoin bech32 (bc1...),
+// case-sensitive for TRON and legacy Base58 Bitcoin addresses.
+export function addressesMatch(network, left, right) {
+  if (!left || !right) return false;
+  const a = String(left).trim();
+  const b = String(right).trim();
+  const net = String(network || "").toUpperCase();
+  if (net === "BSC" || net === "ETHEREUM") {
+    return a.toLowerCase() === b.toLowerCase();
+  }
+  if (net === "BITCOIN" && a.toLowerCase().startsWith("bc1") && b.toLowerCase().startsWith("bc1")) {
+    return a.toLowerCase() === b.toLowerCase();
+  }
+  return a === b;
+}
+
 export function classifyRawAmount(actualRaw, expectedRaw) {
   const actual = BigInt(String(actualRaw));
   const expected = BigInt(String(expectedRaw));

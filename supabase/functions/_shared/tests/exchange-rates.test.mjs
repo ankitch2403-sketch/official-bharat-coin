@@ -29,14 +29,20 @@ test("native asset rate lookup requires fresh timestamps for asset and USDT", as
 
 test("stale, future, failed and malformed rate responses are rejected", async () => {
   const now = 1_800_000_000_000;
-  const responseFor = (updated) => async () => new Response(JSON.stringify({
+  const responseFor = (updated, usdtUpdated = updated) => async () => new Response(JSON.stringify({
     ethereum: { usd: 2000, last_updated_at: updated },
-    tether: { usd: 1, last_updated_at: updated },
+    tether: { usd: 1, last_updated_at: usdtUpdated },
   }));
   await assert.rejects(() => getTrustedUsdtPerAssetRate({ network: "ETHEREUM", asset: "ETH", now, fetchImpl: responseFor(now / 1000 - 121) }), /stale/);
   await assert.rejects(() => getTrustedUsdtPerAssetRate({ network: "ETHEREUM", asset: "ETH", now, fetchImpl: responseFor(now / 1000 + 31) }), /future-dated/);
+  // Future-dated asset timestamp must not be masked by an older USDT timestamp.
+  await assert.rejects(() => getTrustedUsdtPerAssetRate({ network: "ETHEREUM", asset: "ETH", now, fetchImpl: responseFor(now / 1000 + 60, now / 1000 - 10) }), /future-dated/);
   await assert.rejects(() => getTrustedUsdtPerAssetRate({ network: "ETHEREUM", asset: "ETH", now, fetchImpl: async () => new Response("", { status: 429 }) }), /HTTP 429/);
   await assert.rejects(() => getTrustedUsdtPerAssetRate({ network: "ETHEREUM", asset: "ETH", now, fetchImpl: async () => new Response(JSON.stringify({ ethereum: {}, tether: {} })) }), /stale/);
+  assert.throws(() => rateAsDecimal(NaN, 1), /non-finite/);
+  assert.throws(() => rateAsDecimal(Infinity, 1), /non-finite/);
+  assert.throws(() => rateAsDecimal(0, 1), /non-positive/);
+  assert.throws(() => rateAsDecimal(-5, 1), /invalid decimal/);
 });
 
 test("USDT methods use the fixed par without an external rate", async () => {

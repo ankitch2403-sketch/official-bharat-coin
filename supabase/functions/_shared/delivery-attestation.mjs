@@ -87,3 +87,56 @@ export async function signPaymentAttestation(value, keyHex, cryptoApi = globalTh
   const signature = await cryptoApi.subtle.sign('HMAC', key, new TextEncoder().encode(canonicalPaymentAttestation(value)));
   return bytesToHex(signature);
 }
+
+const REJECTION_REASONS = new Set([
+  'transaction_failed', 'wrong_sender', 'wrong_recipient', 'wrong_token_contract',
+  'wrong_asset_contract', 'matching_transfer_not_found', 'ambiguous_matching_transfers',
+  'ambiguous_matching_outputs', 'zero_amount', 'transaction_contract_missing',
+  'invalid_native_amount', 'invalid_output_amount',
+]);
+
+/** Separate domain tag for conclusive on-chain payment rejections. */
+export function canonicalPaymentRejectionAttestation(value) {
+  if (!value || !UUID.test(String(value.attestation_id)) || !UUID.test(String(value.payment_id))) {
+    throw new Error('Invalid payment rejection identifier');
+  }
+  if (!/^[A-Za-z0-9_-]{1,32}$/.test(String(value.key_id))) throw new Error('Invalid attestation key id');
+  if (!/^(?:0x)?[0-9a-f]{64}$/i.test(String(value.tx_hash)) || !/^(?:0x)?[0-9a-f]{64}$/i.test(String(value.block_hash))) {
+    throw new Error('Invalid payment transaction or block hash');
+  }
+  if (String(value.token_contract) !== 'native'
+      && !/^0x[0-9a-f]{40}$/i.test(String(value.token_contract))
+      && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(String(value.token_contract))) {
+    throw new Error('Invalid payment token contract');
+  }
+  for (const field of ['sender', 'recipient']) {
+    const address = String(value[field]);
+    if (!/^0x[0-9a-f]{40}$/i.test(address)
+        && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)
+        && !/^(bc1[ac-hj-np-z02-9]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(address)) {
+      throw new Error(`Invalid payment ${field}`);
+    }
+  }
+  if (!REJECTION_REASONS.has(value.reason_code)) throw new Error('Invalid payment rejection reason');
+  if (![0, 1].includes(Number(value.receipt_status))) throw new Error('Invalid receipt status');
+  for (const field of ['chain_id', 'confirmations', 'issued_at', 'expires_at']) {
+    if (!Number.isSafeInteger(Number(value[field])) || Number(value[field]) < 0) throw new Error(`Invalid payment rejection ${field}`);
+  }
+  return [
+    'bhrt-payment-rejection-v1', String(value.key_id), String(value.attestation_id),
+    String(value.payment_id), String(value.tx_hash).toLowerCase(), String(value.chain_id),
+    String(value.token_contract).toLowerCase(), String(value.sender).toLowerCase(),
+    String(value.recipient).toLowerCase(), String(value.receipt_status),
+    String(value.reason_code), String(value.confirmations),
+    String(value.block_hash).toLowerCase(), String(value.issued_at), String(value.expires_at),
+  ].join('|');
+}
+
+export async function signPaymentRejectionAttestation(value, keyHex, cryptoApi = globalThis.crypto) {
+  if (!HEX_32_BYTE_KEY.test(String(keyHex))) throw new Error('Payment attestation key must be 32 bytes of hex');
+  if (!cryptoApi?.subtle) throw new Error('Web Crypto is unavailable');
+  const keyBytes = Uint8Array.from(String(keyHex).match(/../g), (pair) => Number.parseInt(pair, 16));
+  const key = await cryptoApi.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = await cryptoApi.subtle.sign('HMAC', key, new TextEncoder().encode(canonicalPaymentRejectionAttestation(value)));
+  return bytesToHex(signature);
+}

@@ -13,30 +13,32 @@ body{margin:0;background:#080d19;color:#f5f5f5;font-family:Arial,sans-serif}
 header{padding:22px 5%;background:#111a2b;border-bottom:1px solid #29354a;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
 header h2{margin:0;color:#e8bd65}
 header p{color:#9ba9bd;margin:7px 0 0}
-main{max-width:1100px;margin:30px auto;padding:0 18px}
+main{max-width:1280px;margin:30px auto;padding:0 18px}
 h2{color:#e8bd65}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
-.card{background:#121d30;border:1px solid #29354a;padding:22px;border-radius:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px}
+.card{background:#121d30;border:1px solid #29354a;padding:18px;border-radius:12px}
 .card small{color:#9ba9bd}
-.card h2{font-size:28px;margin:12px 0 0}
+.card h2{font-size:26px;margin:10px 0 0}
 .panel{background:#121d30;border:1px solid #29354a;border-radius:12px;padding:20px;margin-top:25px}
 input,select{width:100%;padding:12px;margin:8px 0 15px;background:#080d19;border:1px solid #35445d;border-radius:7px;color:white}
-button{padding:11px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+button{padding:8px 12px;border:0;border-radius:6px;cursor:pointer;font-weight:bold;font-size:12px;margin:2px}
 .add{background:#e8bd65;color:#111}
+.verify{background:#1f5885;color:white}
 .approve{background:#176b45;color:white}
 .reject{background:#8d3030;color:white}
-.logout{background:#8d3030;color:white}
-table{width:100%;border-collapse:collapse;margin-top:15px;min-width:650px}
-th,td{text-align:left;padding:13px;border-bottom:1px solid #29354a}
-th{color:#e8bd65}
+.logout{background:#8d3030;color:white;padding:11px 16px}
+table{width:100%;border-collapse:collapse;margin-top:15px;min-width:760px;font-size:12px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #29354a;vertical-align:top;word-break:break-word}
+th{color:#e8bd65;white-space:nowrap}
 .table-wrap{overflow-x:auto}
 .notice{color:#ffca78;font-size:13px;line-height:1.5}
+.mono{font-family:monospace;font-size:11px}
 #loginScreen{max-width:420px;margin:90px auto;padding:25px;background:#121d30;border:1px solid #29354a;border-radius:12px}
 #loginScreen h2{text-align:center}
 #loginMessage{color:#ff8585;font-size:14px;line-height:1.5}
 #dashboard{display:none}
 #logoutBtn{display:none}
-button:disabled{opacity:.6;cursor:not-allowed}
+button:disabled{opacity:.55;cursor:not-allowed}
 </style>
 </head>
 
@@ -45,118 +47,117 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <header>
 <div>
 <h2>BHRT — Admin Dashboard</h2>
-<p>Bharat Coin | Presale Management</p>
+<p>Bharat Coin | Multichain Presale Management</p>
 </div>
-<button id="logoutBtn" class="logout" onclick="logout()">Logout</button>
+<button id="logoutBtn" class="logout" type="button">Logout</button>
 </header>
 
-<!-- LOGIN -->
 <section id="loginScreen">
 <h2>Admin Login</h2>
-
 <form id="loginForm">
 <label>Email</label>
 <input id="email" type="email" placeholder="Admin email" required autocomplete="username">
-
 <label>Password</label>
 <input id="password" type="password" placeholder="Password" required autocomplete="current-password">
-
-<button id="loginBtn" class="add" type="submit" style="width:100%">
-Login
-</button>
+<button id="loginBtn" class="add" type="submit" style="width:100%;padding:12px">Login</button>
 </form>
-
 <p id="loginMessage"></p>
 </section>
 
-<!-- DASHBOARD -->
 <main id="dashboard">
-
 <h2>Dashboard Overview</h2>
 <p id="adminEmail" class="notice"></p>
+<p id="actionMessage" class="notice"></p>
+<button id="refreshBtn" class="add" type="button">Refresh Dashboard</button>
 
-<div class="cards">
-<div class="card"><small>Total Requests</small><h2 id="total">0</h2></div>
-<div class="card"><small>Pending</small><h2 id="pending">0</h2></div>
-<div class="card"><small>Approved</small><h2 id="approved">0</h2></div>
+<div class="cards" style="margin-top:16px">
+<div class="card"><small>Total Payments</small><h2 id="total">0</h2></div>
+<div class="card"><small>Pending Verification</small><h2 id="pending">0</h2></div>
+<div class="card"><small>Verified / Exact</small><h2 id="verified">0</h2></div>
+<div class="card"><small>Under / Overpaid</small><h2 id="exceptions">0</h2></div>
+<div class="card"><small>Approved / Delivery</small><h2 id="approved">0</h2></div>
 <div class="card"><small>Rejected</small><h2 id="rejected">0</h2></div>
 </div>
 
 <div class="panel">
-  <h2>Real Payment Requests</h2>
-  <p class="notice">Live records from Supabase</p>
-  <button class="add" onclick="loadPayments()">Refresh Requests</button>
-  <p id="paymentMessage" class="notice"></p>
-
+  <h2>Payment Network Configuration</h2>
+  <p class="notice">Read-only view from Supabase payment_network_config. Changes require explicit migration/approval.</p>
   <div class="table-wrap">
     <table>
       <thead>
         <tr>
-          <th>Buyer Wallet</th>
-          <th>Network</th>
-          <th>Asset</th>
-          <th>TX Hash</th>
-          <th>Amount Received</th>
-          <th>Status</th>
+          <th>Network</th><th>Asset</th><th>Receiving Address</th><th>Token Contract</th><th>Decimals</th><th>Min Confs</th><th>Enabled</th>
         </tr>
       </thead>
-      <tbody id="realPayments">
-        <tr><td colspan="6">Loading...</td></tr>
-      </tbody>
+      <tbody id="methodsBody"><tr><td colspan="7">Loading...</td></tr></tbody>
     </table>
   </div>
 </div>
 
 <div class="panel">
-<h2>Payment Requests</h2>
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>Buyer</th>
-<th>Method</th>
-<th>Amount</th>
-<th>Status</th>
-<th>Action</th>
-</tr>
-</thead>
-<tbody id="requests">
-<tr><td colspan="5">No demo requests yet.</td></tr>
-</tbody>
-</table>
-</div>
+  <h2>Multichain Payments</h2>
+  <p class="notice">Verify on-chain before approving. Only exact independently verified payments can be approved.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Network / Asset</th><th>BHRT Wallet (BSC)</th><th>Sender Wallet</th><th>TX Hash / Idx</th><th>Expected / Received (raw)</th><th>Confs</th><th>Status</th><th>Note</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="paymentsBody"><tr><td colspan="9">Loading...</td></tr></tbody>
+    </table>
+  </div>
 </div>
 
+<div class="panel">
+  <h2>BSC BHRT Token Deliveries</h2>
+  <p class="notice">All BHRT deliveries occur on BNB Smart Chain (BEP-20) regardless of payment network.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Delivery ID</th><th>Order ID</th><th>Destination (BSC)</th><th>BHRT Amount (raw)</th><th>TX Hash</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="deliveriesBody"><tr><td colspan="7">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
 </main>
 
 <script>
-// SUPABASE CONFIGURATION
 const SUPABASE_URL = "https://rqwwuigcxyrmxuepgxgy.supabase.co";
-
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aYX4VYLv14sxcJE0R6nERw_-oP2DuLl";
-
-// ONLY AUTHORIZED ADMIN UID
 const ADMIN_UID = "c2f71401-e795-4a07-945e-61555b8b8ae3";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY,
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true
-    }
-  }
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
 
 const loginScreen = document.getElementById("loginScreen");
 const dashboard = document.getElementById("dashboard");
 const loginMessage = document.getElementById("loginMessage");
+const actionMessage = document.getElementById("actionMessage");
 const loginBtn = document.getElementById("loginBtn");
 const logoutBtn = document.getElementById("logoutBtn");
+const refreshBtn = document.getElementById("refreshBtn");
 
-let requests = [];
+function cell(text, className = "") {
+  const td = document.createElement("td");
+  if (className) td.className = className;
+  td.textContent = text === null || text === undefined || text === "" ? "-" : String(text);
+  return td;
+}
+
+function emptyRow(tbody, cols, message) {
+  tbody.innerHTML = "";
+  const tr = document.createElement("tr");
+  const td = document.createElement("td");
+  td.colSpan = cols;
+  td.textContent = message;
+  tr.appendChild(td);
+  tbody.appendChild(tr);
+}
 
 function showLogin(message = "") {
   loginScreen.style.display = "block";
@@ -169,37 +170,200 @@ function showDashboard(user) {
   loginScreen.style.display = "none";
   dashboard.style.display = "block";
   logoutBtn.style.display = "inline-block";
-  document.getElementById("adminEmail").textContent =
-    "Logged in as: " + (user.email || "Admin");
+  document.getElementById("adminEmail").textContent = "Logged in as: " + (user.email || "Admin");
 }
 
-// LOGIN
+async function callFunction(name, body) {
+  const { data: sessionData } = await db.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) throw new Error("Admin session expired. Please log in again.");
+  const { data, error } = await db.functions.invoke(name, {
+    body,
+    headers: { Authorization: "Bearer " + token }
+  });
+  if (error) {
+    let msg = error.message || "Request failed";
+    try {
+      if (error.context && typeof error.context.json === "function") {
+        const payload = await error.context.json();
+        if (payload?.error) msg = payload.error;
+      }
+    } catch {}
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function runAction(label, fn) {
+  actionMessage.textContent = label + "...";
+  try {
+    const res = await fn();
+    actionMessage.textContent = res || (label + " completed.");
+    await loadDashboard();
+  } catch (error) {
+    actionMessage.textContent = label + " failed: " + error.message;
+  }
+}
+
+async function loadDashboard() {
+  const methodsBody = document.getElementById("methodsBody");
+  const paymentsBody = document.getElementById("paymentsBody");
+  const deliveriesBody = document.getElementById("deliveriesBody");
+  try {
+    const data = await callFunction("admin-payments", { action: "list" });
+    if (!data?.success || !data.dashboard) throw new Error("Dashboard response unavailable");
+    const { payment_methods = [], payments = [], orders = [], deliveries = [] } = data.dashboard;
+    const orderById = new Map(orders.map((o) => [o.id, o]));
+
+    document.getElementById("total").textContent = payments.length;
+    document.getElementById("pending").textContent = payments.filter((p) => p.status === "pending_verification").length;
+    document.getElementById("verified").textContent = payments.filter((p) => p.status === "verified").length;
+    document.getElementById("exceptions").textContent = payments.filter((p) => ["underpaid", "overpaid"].includes(p.status)).length;
+    document.getElementById("approved").textContent = payments.filter((p) => ["approved", "delivery_pending", "delivered"].includes(p.status)).length;
+    document.getElementById("rejected").textContent = payments.filter((p) => p.status === "rejected").length;
+
+    methodsBody.innerHTML = "";
+    if (!payment_methods.length) {
+      emptyRow(methodsBody, 7, "No payment methods returned.");
+    } else {
+      payment_methods.forEach((m) => {
+        const tr = document.createElement("tr");
+        tr.append(
+          cell(m.network), cell(m.asset), cell(m.receiving_address, "mono"),
+          cell(m.token_contract || "native", "mono"), cell(m.decimals),
+          cell(m.min_confirmations), cell(m.enabled ? "YES" : "NO (disabled)")
+        );
+        methodsBody.appendChild(tr);
+      });
+    }
+
+    paymentsBody.innerHTML = "";
+    if (!payments.length) {
+      emptyRow(paymentsBody, 9, "No payment records found.");
+    } else {
+      payments.forEach((p) => {
+        const order = orderById.get(p.order_id);
+        const tr = document.createElement("tr");
+        tr.append(
+          cell(p.network + " / " + p.asset),
+          cell(order?.bhrt_receiving_wallet || p.buyer_wallet, "mono"),
+          cell(p.payment_sender_wallet || order?.payment_sender_wallet || p.buyer_wallet, "mono"),
+          cell(p.tx_hash + " (#" + (p.transfer_index ?? 0) + ")", "mono"),
+          cell((p.expected_amount_raw || "?") + " / " + (p.received_amount_raw || "0"), "mono"),
+          cell(p.confirmations ?? 0),
+          cell(p.status),
+          cell(p.verification_note || "")
+        );
+        const actionsTd = document.createElement("td");
+        if (p.status === "pending_verification") {
+          const btn = document.createElement("button");
+          btn.className = "verify";
+          btn.type = "button";
+          btn.textContent = "Verify On-Chain";
+          btn.onclick = () => runAction("On-chain verification", async () => {
+            const res = await callFunction("verify-payment", { payment_id: p.id });
+            return "Result: " + (res.status || res.reason || "updated");
+          });
+          actionsTd.appendChild(btn);
+        }
+        if (p.status === "verified") {
+          const approveBtn = document.createElement("button");
+          approveBtn.className = "approve";
+          approveBtn.type = "button";
+          approveBtn.textContent = "Approve";
+          approveBtn.onclick = () => runAction("Approve payment", async () => {
+            const note = prompt("Optional approval note:") || "";
+            await callFunction("admin-payments", { action: "approve", payment_id: p.id, note });
+            return "Payment approved and queued for BSC BHRT delivery.";
+          });
+          actionsTd.appendChild(approveBtn);
+        }
+        if (!["rejected", "approved", "delivery_pending", "delivered"].includes(p.status)) {
+          const rejectBtn = document.createElement("button");
+          rejectBtn.className = "reject";
+          rejectBtn.type = "button";
+          rejectBtn.textContent = "Reject";
+          rejectBtn.onclick = () => {
+            const note = prompt("Rejection reason (required):");
+            if (!note || !note.trim()) return;
+            runAction("Reject payment", async () => {
+              await callFunction("admin-payments", { action: "reject", payment_id: p.id, note: note.trim() });
+              return "Payment rejected.";
+            });
+          };
+          actionsTd.appendChild(rejectBtn);
+        }
+        tr.appendChild(actionsTd);
+        paymentsBody.appendChild(tr);
+      });
+    }
+
+    deliveriesBody.innerHTML = "";
+    if (!deliveries.length) {
+      emptyRow(deliveriesBody, 7, "No BHRT deliveries queued.");
+    } else {
+      deliveries.forEach((d) => {
+        const tr = document.createElement("tr");
+        tr.append(
+          cell(d.id, "mono"), cell(d.order_id, "mono"), cell(d.destination_wallet, "mono"),
+          cell(d.bhrt_amount_raw, "mono"), cell(d.tx_hash || "-", "mono"), cell(d.status)
+        );
+        const actionsTd = document.createElement("td");
+        if (d.status === "pending" || d.status === "failed") {
+          const recBtn = document.createElement("button");
+          recBtn.className = "add";
+          recBtn.type = "button";
+          recBtn.textContent = "Record TX";
+          recBtn.onclick = () => {
+            const txHash = prompt("Enter BSC BHRT delivery transaction hash (0x...):");
+            if (!txHash || !txHash.trim()) return;
+            runAction("Record delivery TX", async () => {
+              await callFunction("admin-payments", { action: "record_delivery", delivery_id: d.id, tx_hash: txHash.trim() });
+              return "Delivery transaction recorded.";
+            });
+          };
+          actionsTd.appendChild(recBtn);
+        }
+        if (d.status === "submitted") {
+          const verBtn = document.createElement("button");
+          verBtn.className = "verify";
+          verBtn.type = "button";
+          verBtn.textContent = "Verify Delivery";
+          verBtn.onclick = () => runAction("Verify delivery", async () => {
+            const res = await callFunction("verify-delivery", { delivery_id: d.id });
+            return "Delivery status: " + (res.status || "updated");
+          });
+          actionsTd.appendChild(verBtn);
+        }
+        tr.appendChild(actionsTd);
+        deliveriesBody.appendChild(tr);
+      });
+    }
+  } catch (error) {
+    actionMessage.textContent = "Dashboard error: " + error.message;
+    emptyRow(methodsBody, 7, "Error loading config.");
+    emptyRow(paymentsBody, 9, "Error loading payments.");
+    emptyRow(deliveriesBody, 7, "Error loading deliveries.");
+  }
+}
+
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-
   loginBtn.disabled = true;
   loginBtn.textContent = "Checking...";
   loginMessage.textContent = "";
-
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-
   try {
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
-
+    const { data, error } = await db.auth.signInWithPassword({ email, password });
     if (error) throw error;
-
     if (!data.user || data.user.id !== ADMIN_UID) {
       await db.auth.signOut();
       showLogin("Access denied: You are not an authorized admin.");
       return;
     }
-
     showDashboard(data.user);
-
+    await loadDashboard();
   } catch (error) {
     showLogin("Login failed: " + error.message);
   } finally {
@@ -208,111 +372,19 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
   }
 });
 
-// LOGOUT
-async function logout() {
+logoutBtn.addEventListener("click", async () => {
   const { error } = await db.auth.signOut();
-
-  if (error) {
-    alert("Logout failed: " + error.message);
-    return;
-  }
-
-  requests = [];
-  render();
+  if (error) { alert("Logout failed: " + error.message); return; }
   showLogin("You have been logged out.");
-}
-
-// RESTORE SESSION AND VERIFY ADMIN
-db.auth.onAuthStateChange((event, session) => {
-  if (!session) {
-    showLogin();
-    return;
-  }
-
-  if (session.user.id !== ADMIN_UID) {
-    db.auth.signOut();
-    showLogin("Access denied.");
-    return;
-  }
-
-  showDashboard(session.user);
 });
 
-// REAL SUPABASE PAYMENT DASHBOARD
-const paymentTable = document.getElementById("requests");
+refreshBtn.addEventListener("click", () => loadDashboard());
 
-async function loadPayments() {
-  paymentTable.innerHTML =
-    '<tr><td colspan="5">Loading payments...</td></tr>';
-
-  try {
-    const { data, error } = await db
-      .from("crypto_payments")
-      .select(`
-        id,
-        buyer_wallet,
-        network,
-        asset,
-        tx_hash,
-        received_amount_raw,
-        status,
-        created_at
-      `)
-      .order("created_at", { ascending: false })
-      .limit(100);
-
-    if (error) throw error;
-
-    const payments = data || [];
-
-    document.getElementById("total").textContent = payments.length;
-    document.getElementById("pending").textContent =
-      payments.filter(p => p.status === "pending_verification").length;
-    document.getElementById("approved").textContent =
-      payments.filter(p =>
-        ["approved", "delivery_pending", "delivered"].includes(p.status)
-      ).length;
-    document.getElementById("rejected").textContent =
-      payments.filter(p => p.status === "rejected").length;
-
-    paymentTable.innerHTML = "";
-
-    if (!payments.length) {
-      paymentTable.innerHTML =
-        '<tr><td colspan="5">No payment records found.</td></tr>';
-      return;
-    }
-
-    payments.forEach(payment => {
-      const tr = document.createElement("tr");
-
-      const values = [
-        payment.buyer_wallet,
-        `${payment.network} / ${payment.asset}`,
-        payment.tx_hash,
-        payment.status,
-        new Date(payment.created_at).toLocaleString()
-      ];
-
-      values.forEach(value => {
-        const td = document.createElement("td");
-        td.textContent = value || "-";
-        tr.appendChild(td);
-      });
-
-      paymentTable.appendChild(tr);
-    });
-
-  } catch (error) {
-    console.error("Payment loading error:", error);
-    paymentTable.innerHTML =
-      '<tr><td colspan="5">Error loading payments. Check RLS permissions.</td></tr>';
-  }
-}
-
-// Load after admin dashboard opens
-loadPayments();
+db.auth.onAuthStateChange((_event, session) => {
+  if (!session) { showLogin(); return; }
+  if (session.user.id !== ADMIN_UID) { db.auth.signOut(); showLogin("Access denied."); return; }
+  showDashboard(session.user);
+});
 </script>
-
 </body>
 </html>

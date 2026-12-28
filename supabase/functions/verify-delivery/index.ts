@@ -35,19 +35,27 @@ Deno.serve(async (req) => {
     const confirmationsRequired = Number(Deno.env.get("BSC_DELIVERY_MIN_CONFIRMATIONS") || "12");
     if (!Number.isInteger(confirmationsRequired) || confirmationsRequired < 12) return json({ error: "Delivery confirmation setting is invalid" }, 500);
     const rpc = async (method: string, params: unknown[]) => {
-      const response = await fetch(rpcUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const response = await fetch(rpcUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: AbortSignal.timeout(10_000),
+      });
       if (!response.ok) throw new Error("RPC unavailable");
       const value = await response.json();
       if (value.error || value.result === undefined) throw new Error("RPC error");
       return value.result;
     };
-    if (await rpc("eth_chainId", []) !== "0x38") return json({ error: "Verifier RPC is not connected to BNB Smart Chain" }, 502);
+    const chainId = await rpc("eth_chainId", []);
+    if (lower(chainId) !== "0x38") return json({ error: "Verifier RPC is not connected to BNB Smart Chain" }, 502);
     const [receipt, latestBlock] = await Promise.all([
       rpc("eth_getTransactionReceipt", [delivery.tx_hash]), rpc("eth_blockNumber", []),
     ]);
     if (!receipt) return json({ error: "Delivery transaction not found on BSC" }, 202);
     if (lower(receipt.transactionHash) !== lower(delivery.tx_hash)
-        || !/^0x[a-f0-9]{64}$/i.test(String(receipt.blockHash || ""))) {
+        || !/^0x[a-f0-9]{64}$/i.test(String(receipt.blockHash || ""))
+        || !/^0x[a-f0-9]+$/i.test(String(receipt.blockNumber || ""))
+        || !/^0x[a-f0-9]+$/i.test(String(latestBlock || ""))) {
       return json({ error: "BSC RPC returned inconsistent receipt evidence" }, 502);
     }
     const canonicalBlock = await rpc("eth_getBlockByNumber", [receipt.blockNumber, false]);
@@ -67,7 +75,8 @@ Deno.serve(async (req) => {
       resultCode = "REVERTED";
     } else {
       const matches = (Array.isArray(receipt.logs) ? receipt.logs : []).filter((log: any) => {
-        if (lower(log.address) !== BHRT_CONTRACT || log.topics?.length !== 3 || lower(log.topics[0]) !== TRANSFER_TOPIC || typeof log.data !== "string") return false;
+        if (!log || log.removed === true || lower(log.address) !== BHRT_CONTRACT || !Array.isArray(log.topics) || log.topics.length !== 3 || lower(log.topics[0]) !== TRANSFER_TOPIC || typeof log.data !== "string") return false;
+        if (!/^0x0{24}[0-9a-f]{40}$/i.test(String(log.topics[1])) || !/^0x0{24}[0-9a-f]{40}$/i.test(String(log.topics[2]))) return false;
         const from = lower(`0x${String(log.topics[1]).slice(-40)}`);
         const to = lower(`0x${String(log.topics[2]).slice(-40)}`);
         try { return from === expectedFrom && to === expectedTo && BigInt(log.data) === expectedAmount; } catch { return false; }
