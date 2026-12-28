@@ -10,6 +10,7 @@ jobs:
   unit-and-edge-check:
     name: Unit Tests & Deno Type Check
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +42,7 @@ jobs:
   postgres-staging-integration:
     name: PostgreSQL 16 Migrations & 6-Method Integration
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -50,8 +52,21 @@ jobs:
 
       - name: Install PostgreSQL 16
         run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postgresql-16 postgresql-client-16 postgresql-contrib-16
+
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            postgresql-16 \
+            postgresql-client-16 \
+            postgresql-contrib-16
+
           ls -la /usr/lib/postgresql/16/bin/
 
       - name: Execute all migrations and 6-method lifecycle tests
