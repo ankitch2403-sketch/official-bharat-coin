@@ -117,8 +117,21 @@ if (purchaseForm) {
         if (String(data.quote.expected_payment_amount_raw) !== expectedPricing.paymentRaw.toString()) {
           throw new Error('The server quote did not match the exact USDT amount. Please retry.');
         }
+        const parseBhrtUnits = (value) => {
+          const match = /^(\d+)(?:\.(\d{1,18}))?$/.exec(String(value));
+          if (!match) throw new Error('The server returned an invalid BHRT quantity.');
+          return BigInt(match[1]) * 10n ** 18n + BigInt((match[2] || '').padEnd(18, '0') || '0');
+        };
+        if (parseBhrtUnits(data.quote.bhrt_quantity) !== expectedPricing.totalUnits
+            || parseBhrtUnits(data.quote.base_bhrt_quantity) !== expectedPricing.baseUnits
+            || parseBhrtUnits(data.quote.bonus_bhrt) !== expectedPricing.bonusUnits
+            || Number(data.quote.bonus_percent) !== expectedPricing.bonusPercent) {
+          throw new Error('The server BHRT allocation did not match the calculated quote. Please retry.');
+        }
         currentOrder = { id: data.order_id, buyerWallet: document.getElementById('buyerWallet').value.trim(), quote: data.quote };
         document.getElementById('quoteOrderId').textContent = currentOrder.id;
+        document.getElementById('quoteBaseQuantity').textContent = String(data.quote.base_bhrt_quantity);
+        document.getElementById('quoteBonus').textContent = `${data.quote.bonus_bhrt} BHRT (${data.quote.bonus_percent}%)`;
         document.getElementById('quoteQuantity').textContent = String(data.quote.bhrt_quantity);
         document.getElementById('quoteAmount').textContent = `${formatUsdtRaw(data.quote.expected_payment_amount_raw)} USDT`;
         document.getElementById('quoteAddress').textContent = data.quote.receiving_address;

@@ -151,7 +151,10 @@ BEGIN
   RETURN jsonb_build_object(
     'order_id', v_order.id,
     'quote', jsonb_build_object(
-      'bhrt_quantity', v_order.total_bhrt,
+      'bhrt_quantity', v_order.total_bhrt::text,
+      'base_bhrt_quantity', v_order.bhrt_quantity::text,
+      'bonus_bhrt', v_order.bonus_bhrt::text,
+      'bonus_percent', v_order.bonus_percent,
       'expected_payment_amount', v_order.expected_payment_amount,
       'expected_payment_amount_raw', v_order.expected_payment_amount_raw::text,
       'receiving_address', v_order.receiving_address_snapshot,
