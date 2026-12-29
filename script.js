@@ -120,6 +120,7 @@ if (purchaseForm) {
   let turnstileWidgetId = null;
   let expiryTimer = null;
   let statusTimer = null;
+  let statusStopTimer = null;
 
   const setStatus = (message, isError = false) => {
     status.textContent = message;
@@ -273,12 +274,14 @@ if (purchaseForm) {
 
   const startStatusTracking = () => {
     if (statusTimer) window.clearInterval(statusTimer);
+    if (statusStopTimer) window.clearTimeout(statusStopTimer);
     refreshStatusButton.hidden = false;
     refreshOrderStatus().catch(() => {});
     statusTimer = window.setInterval(() => refreshOrderStatus().catch(() => {}), 12000);
-    window.setTimeout(() => {
+    statusStopTimer = window.setTimeout(() => {
       if (statusTimer) window.clearInterval(statusTimer);
       statusTimer = null;
+      statusStopTimer = null;
     }, 30 * 60 * 1000);
   };
 
@@ -337,7 +340,12 @@ if (purchaseForm) {
       renderChallenge();
       if (turnstileWidgetId !== null) window.clearInterval(challengeTimer);
     }, 200);
-    window.setTimeout(() => window.clearInterval(challengeTimer), 15000);
+    window.setTimeout(() => {
+      window.clearInterval(challengeTimer);
+      if (turnstileWidgetId === null) {
+        setStatus('Human verification could not load. Please disable ad blockers for this site and refresh the page.', true);
+      }
+    }, 15000);
 
     purchaseForm.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -433,8 +441,11 @@ if (purchaseForm) {
         const rateEl = document.getElementById('quoteRate');
         if (data.exchange_rate?.usdt_per_asset) {
           rateRow.hidden = false;
-          const updatedText = data.exchange_rate.updated_at
-            ? ` · ${new Date(Number(data.exchange_rate.updated_at) * 1000).toLocaleTimeString()}`
+          const updatedAtValue = data.exchange_rate.updated_at
+            ? Number(data.exchange_rate.updated_at) * 1000
+            : (data.quote.exchange_rate_updated_at ? Date.parse(data.quote.exchange_rate_updated_at) : NaN);
+          const updatedText = Number.isFinite(updatedAtValue)
+            ? ` · ${new Date(updatedAtValue).toLocaleTimeString()}`
             : '';
           rateEl.textContent = `1 ${asset} = ${data.exchange_rate.usdt_per_asset} USDT (${data.exchange_rate.provider || 'server'}${updatedText})`;
         } else {
@@ -462,6 +473,8 @@ if (purchaseForm) {
         if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
       } catch (error) {
         setStatus(error.message || 'Could not create an order. Please try again.', true);
+        challengeToken = '';
+        if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
       } finally {
         updateCreateButton();
       }
@@ -469,6 +482,10 @@ if (purchaseForm) {
 
     submitButton.addEventListener('click', async () => {
       if (!currentOrder) return setStatus('Create an order before submitting a transaction.', true);
+      if (currentOrder.quote?.quote_expires_at && Date.parse(currentOrder.quote.quote_expires_at) <= Date.now()) {
+        submitButton.disabled = true;
+        return setStatus('This order quote has expired. Do not send funds; create a new order instead.', true);
+      }
       const txHash = document.getElementById('paymentTxHash').value.trim();
       if (!validateTxHash(currentOrder.network, txHash)) return setStatus(`Enter a valid ${currentOrder.network} transaction hash.`, true);
       if (!challengeToken) return setStatus('Complete the human verification before submitting payment.', true);
@@ -498,6 +515,8 @@ if (purchaseForm) {
       } catch (error) {
         setStatus(error.message || 'Could not submit the transaction. Please try again.', true);
         submitButton.disabled = false;
+        challengeToken = '';
+        if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
       }
     });
 

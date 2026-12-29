@@ -61,6 +61,7 @@ Deno.serve(async (req) => {
     const sender = payment.payment_sender_wallet || payment.buyer_wallet;
     const recipient = payment.receiving_address;
     if (!sender || !recipient
+        || !addressesMatch(network, sender, order.payment_sender_wallet || order.buyer_wallet)
         || !addressesMatch(network, recipient, order.receiving_address_snapshot)
         || !addressesMatch(network, recipient, config.receiving_address)) {
       return json({ error: "Payment sender or receiving address does not match the order configuration" }, 409);
@@ -106,10 +107,14 @@ Deno.serve(async (req) => {
     }
 
     if (result.status === "rejected") {
+      const receiptStatusNum = result.receipt_status;
       const isConclusive = result.conclusive === true
         && CONCLUSIVE_REJECTION_REASONS.has(result.reason)
+        && Number.isSafeInteger(result.confirmations)
+        && result.confirmations >= Number(config.min_confirmations)
         && /^[0-9a-f]{64}$/i.test(String(result.block_hash || "").replace(/^0x/i, ""))
-        && [0, 1].includes(Number(result.receipt_status));
+        && Number.isInteger(receiptStatusNum)
+        && (result.reason === "transaction_failed" ? receiptStatusNum === 0 : receiptStatusNum === 1);
 
       if (isConclusive) {
         const issuedAt = Math.floor(Date.now() / 1000);
@@ -150,6 +155,7 @@ Deno.serve(async (req) => {
         if (!rejectError) {
           return json({ success: false, ...result, payment_id: paymentId, finalized_rejection: true }, 422);
         }
+        console.error("Signed rejection RPC failed", rejectError.code);
       }
 
       const note = `Verification check failed (${network} ${asset}): ${result.reason}`;

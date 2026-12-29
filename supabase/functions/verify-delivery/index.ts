@@ -31,7 +31,9 @@ Deno.serve(async (req) => {
     if (contextError || !context?.delivery || !context?.allocation) return json({ error: "Delivery not found" }, 404);
     const delivery = context.delivery;
     const allocation = context.allocation;
+    if (delivery.network !== "BSC") return json({ error: "Delivery network must be BSC" }, 409);
     if (delivery.status !== "submitted" || !isTxHash(delivery.tx_hash)) return json({ error: "Record a delivery transaction before verification" }, 409);
+    if (typeof allocation.bhrt_amount_raw !== "string") return json({ error: "Delivery allocation amount must be an exact decimal string" }, 500);
     const confirmationsRequired = Number(Deno.env.get("BSC_DELIVERY_MIN_CONFIRMATIONS") || "12");
     if (!Number.isInteger(confirmationsRequired) || confirmationsRequired < 12) return json({ error: "Delivery confirmation setting is invalid" }, 500);
     const rpc = async (method: string, params: unknown[]) => {
@@ -76,7 +78,7 @@ Deno.serve(async (req) => {
     } else {
       const matches = (Array.isArray(receipt.logs) ? receipt.logs : []).filter((log: any) => {
         if (!log || log.removed === true || lower(log.address) !== BHRT_CONTRACT || !Array.isArray(log.topics) || log.topics.length !== 3 || lower(log.topics[0]) !== TRANSFER_TOPIC || typeof log.data !== "string") return false;
-        if (!/^0x0{24}[0-9a-f]{40}$/i.test(String(log.topics[1])) || !/^0x0{24}[0-9a-f]{40}$/i.test(String(log.topics[2]))) return false;
+        if (!/^0x0{24}[0-9a-f]{40}$/i.test(String(log.topics[1])) || !/^0x0{24}[0-9a-f]{40}$/i.test(String(log.topics[2])) || !/^0x[0-9a-f]{1,64}$/i.test(log.data)) return false;
         const from = lower(`0x${String(log.topics[1]).slice(-40)}`);
         const to = lower(`0x${String(log.topics[2]).slice(-40)}`);
         try { return from === expectedFrom && to === expectedTo && BigInt(log.data) === expectedAmount; } catch { return false; }

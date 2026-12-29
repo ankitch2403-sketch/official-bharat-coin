@@ -49,3 +49,24 @@ test("USDT methods use the fixed par without an external rate", async () => {
   const result = await getTrustedUsdtPerAssetRate({ network: "TRON", asset: "USDT", now: 1_800_000_000_000, fetchImpl: async () => { throw new Error("must not fetch"); } });
   assert.equal(result.rate, "1");
 });
+
+test("CoinGecko API key uses demo header on api.coingecko.com and pro header on pro-api.coingecko.com", async () => {
+  const now = 1_800_000_000_000;
+  const updated = now / 1000 - 10;
+  const headersFor = async (apiUrl, apiKey) => {
+    let seen;
+    await getTrustedUsdtPerAssetRate({
+      network: "ETHEREUM", asset: "ETH", now, apiUrl, apiKey,
+      fetchImpl: async (_url, init) => {
+        seen = init.headers;
+        return new Response(JSON.stringify({
+          ethereum: { usd: 2500, last_updated_at: updated },
+          tether: { usd: 1, last_updated_at: updated },
+        }));
+      },
+    });
+    return seen;
+  };
+  assert.equal((await headersFor("https://api.coingecko.com/api/v3/simple/price", "demo-k"))["x-cg-demo-api-key"], "demo-k");
+  assert.equal((await headersFor("https://pro-api.coingecko.com/api/v3/simple/price", "pro-k"))["x-cg-pro-api-key"], "pro-k");
+});

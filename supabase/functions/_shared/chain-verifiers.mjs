@@ -79,8 +79,12 @@ export async function verifyEvmPayment({
   if (Number(BigInt(chainHex)) !== expectedChain) return fail("wrong_network", { expected_chain_id: expectedChain });
   if (!receipt || !transaction) return pending("transaction_not_found");
   if (lower(receipt.transactionHash) !== lower(txHash)) return fail("transaction_hash_mismatch");
-  if (transaction.hash && lower(transaction.hash) !== lower(txHash)) return fail("transaction_hash_mismatch");
+  if (!transaction.hash || lower(transaction.hash) !== lower(txHash)) return fail("transaction_hash_mismatch");
   if (!/^0x[0-9a-f]{64}$/i.test(String(receipt.blockHash)) || !isHex(receipt.blockNumber)) return pending("invalid_receipt");
+  if ((transaction.blockHash && lower(transaction.blockHash) !== lower(receipt.blockHash))
+      || (transaction.blockNumber && lower(transaction.blockNumber) !== lower(receipt.blockNumber))) {
+    return pending("receipt_not_canonical");
+  }
   if (!isHex(latestHex)) throw new Error("RPC returned invalid latest block number");
   const block = await jsonRpc(url, fetchImpl, "eth_getBlockByNumber", [receipt.blockNumber, false], timeoutMs);
   if (!block || lower(block.hash) !== lower(receipt.blockHash)
@@ -97,7 +101,7 @@ export async function verifyEvmPayment({
     chain_id: expectedChain, provider: "evm-json-rpc",
   };
 
-  if (receipt.status === "0x0") return fail("transaction_failed", { ...evidenceBase, receipt_status: 0, conclusive: true });
+  if (receipt.status === "0x0") return fail("transaction_failed", { ...evidenceBase, receipt_status: 0, conclusive: confirmations >= minConfirmations });
   if (receipt.status !== "0x1") return pending("invalid_receipt_status", { confirmations });
 
   if (lower(transaction.from) !== lower(sender)
@@ -234,11 +238,19 @@ export async function verifyTronPayment({
   if (tx.ret?.some((entry) => entry.contractRet && entry.contractRet !== "SUCCESS")
       || info.result === "FAILED"
       || (info.receipt?.result && info.receipt.result !== "SUCCESS")) {
-    return fail("transaction_failed", { ...evidenceBase, receipt_status: 0, conclusive: true });
+    return fail("transaction_failed", { ...evidenceBase, receipt_status: 0, conclusive: confirmations >= minConfirmations });
+  }
+  const tronHasSuccess = (Array.isArray(tx.ret) && tx.ret.some((entry) => entry?.contractRet === "SUCCESS"))
+    || info.receipt?.result === "SUCCESS";
+  if (!tronHasSuccess) {
+    return pending("invalid_receipt_status", { confirmations });
   }
 
-  const contract = tx.raw_data?.contract?.[0];
-  if (!contract) return fail("transaction_contract_missing", { ...evidenceBase, receipt_status: 1, conclusive: confirmations >= minConfirmations });
+  const contracts = tx.raw_data?.contract;
+  if (!Array.isArray(contracts) || contracts.length !== 1) {
+    return fail("transaction_contract_missing", { ...evidenceBase, receipt_status: 1, conclusive: confirmations >= minConfirmations });
+  }
+  const contract = contracts[0];
   let actual;
   let transferIndex = 0;
   if (native) {
@@ -324,7 +336,7 @@ export async function verifyBitcoinPayment({
   if (!tx) return pending("transaction_not_found");
   if (lower(tx.txid) !== lower(txHash) || !Array.isArray(tx.vin) || !Array.isArray(tx.vout)) return fail("invalid_transaction_response");
   if (!tx.status?.confirmed) return pending("confirmations_pending", { confirmations: 0, required_confirmations: minConfirmations });
-  if (!Number.isSafeInteger(tx.status.block_height) || !/^[0-9a-f]{64}$/i.test(String(tx.status.block_hash || ""))) return fail("invalid_confirmation_data");
+  if (!Number.isSafeInteger(tx.status.block_height) || tx.status.block_height < 1 || !/^[0-9a-f]{64}$/i.test(String(tx.status.block_hash || ""))) return fail("invalid_confirmation_data");
   const [tipHeightRaw, canonicalHash] = await Promise.all([
     esplora(url, fetchImpl, "/blocks/tip/height", timeoutMs),
     esplora(url, fetchImpl, `/block-height/${tx.status.block_height}`, timeoutMs),
@@ -342,6 +354,9 @@ export async function verifyBitcoinPayment({
 
   const senders = tx.vin.map((input) => input?.prevout?.scriptpubkey_address).filter(Boolean);
   if (!senders.some((candidate) => btcAddressMatches(candidate, sender))) {
+    if (tx.vin.some((input) => !input?.prevout?.scriptpubkey_address && !input?.is_coinbase)) {
+      return pending("sender_data_unavailable", { confirmations });
+    }
     return fail("wrong_sender", { ...evidenceBase, receipt_status: 1, conclusive: confirmations >= minConfirmations });
   }
   const outputs = tx.vout.map((output, index) => ({ output, index }))

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BHRT Admin Dashboard</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 
 <style>
 *{box-sizing:border-box}
@@ -347,6 +347,9 @@ async function loadDashboard() {
   }
 }
 
+let dashboardLoadedForSession = null;
+let handlingManualLogin = false;
+
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   loginBtn.disabled = true;
@@ -354,6 +357,7 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
   loginMessage.textContent = "";
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
+  handlingManualLogin = true;
   try {
     const { data, error } = await db.auth.signInWithPassword({ email, password });
     if (error) throw error;
@@ -363,10 +367,12 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
       return;
     }
     showDashboard(data.user);
+    dashboardLoadedForSession = data.user.id;
     await loadDashboard();
   } catch (error) {
     showLogin("Login failed: " + error.message);
   } finally {
+    handlingManualLogin = false;
     loginBtn.disabled = false;
     loginBtn.textContent = "Login";
   }
@@ -375,15 +381,20 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
 logoutBtn.addEventListener("click", async () => {
   const { error } = await db.auth.signOut();
   if (error) { alert("Logout failed: " + error.message); return; }
+  dashboardLoadedForSession = null;
   showLogin("You have been logged out.");
 });
 
 refreshBtn.addEventListener("click", () => loadDashboard());
 
 db.auth.onAuthStateChange((_event, session) => {
-  if (!session) { showLogin(); return; }
+  if (!session) { dashboardLoadedForSession = null; showLogin(); return; }
   if (session.user.id !== ADMIN_UID) { db.auth.signOut(); showLogin("Access denied."); return; }
   showDashboard(session.user);
+  if (!handlingManualLogin && dashboardLoadedForSession !== session.user.id) {
+    dashboardLoadedForSession = session.user.id;
+    loadDashboard();
+  }
 });
 </script>
 </body>

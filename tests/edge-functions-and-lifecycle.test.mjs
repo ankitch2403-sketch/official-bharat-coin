@@ -167,6 +167,7 @@ test("SQL migrations are balanced, use hardened search_path, preserve addresses 
     "../supabase/migrations/20261227000100_bhrt_multichain_checkout.sql",
     "../supabase/migrations/20261228000100_bhrt_multichain_verification.sql",
     "../supabase/migrations/20261228000200_bhrt_multichain_fixes.sql",
+    "../supabase/migrations/20261228000300_bhrt_launch_hardening.sql",
   ];
   for (const file of files) {
     const sql = await read(file);
@@ -190,6 +191,25 @@ test("SQL migrations are balanced, use hardened search_path, preserve addresses 
   assert.match(fixes, /record_bhrt_payment_verification_attempt/);
   assert.match(fixes, /reject_bhrt_multichain_payment_attestation/);
   assert.match(fixes, /REVOKE ALL ON FUNCTION public\.admin_review_bhrt_multichain_payment\(uuid, text, text\) FROM PUBLIC, anon, service_role;/);
+
+  const hardening = await read("../supabase/migrations/20261228000300_bhrt_launch_hardening.sql");
+  assert.match(hardening, /bhrt_amount_raw::text/);
+  assert.match(hardening, /p_tx_hash IS NULL OR p_tx_hash !~\*/);
+  assert.match(hardening, /AND network = 'BSC' AND status IN \('pending', 'failed'\)/);
+  assert.match(hardening, /v_config\.enabled IS DISTINCT FROM true/);
+  assert.match(hardening, /p_confirmations < v_config\.min_confirmations/);
+  assert.match(hardening, /Rejection reason does not match receipt status/);
+  assert.match(hardening, /GRANT EXECUTE ON FUNCTION public\.admin_get_bhrt_delivery_context\(uuid\) TO authenticated;/);
+
+  const [verifyDelivery, verifyPayment] = await Promise.all([
+    read("../supabase/functions/verify-delivery/index.ts"),
+    read("../supabase/functions/verify-payment/index.ts"),
+  ]);
+  assert.match(verifyDelivery, /delivery\.network !== "BSC"/);
+  assert.match(verifyDelivery, /typeof allocation\.bhrt_amount_raw !== "string"/);
+  assert.match(verifyPayment, /result\.confirmations >= Number\(config\.min_confirmations\)/);
+  assert.match(verifyPayment, /Number\.isInteger\(receiptStatusNum\)/);
+  assert.match(verifyPayment, /result\.reason === "transaction_failed" \? receiptStatusNum === 0 : receiptStatusNum === 1/);
 });
 
 test("checkout UI and admin dashboard avoid secret exposure, external QR leaks and broken direct table reads", async () => {

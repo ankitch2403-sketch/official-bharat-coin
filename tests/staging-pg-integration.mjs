@@ -233,6 +233,7 @@ try {
     "supabase/migrations/20261227000100_bhrt_multichain_checkout.sql",
     "supabase/migrations/20261228000100_bhrt_multichain_verification.sql",
     "supabase/migrations/20261228000200_bhrt_multichain_fixes.sql",
+    "supabase/migrations/20261228000300_bhrt_launch_hardening.sql",
   ];
   await check("all migrations execute cleanly in exact order on PostgreSQL 16", () => {
     for (const rel of migrations) psqlFile(path.join(ROOT, rel));
@@ -253,10 +254,22 @@ try {
       SELECT has_function_privilege('service_role', 'public.admin_review_bhrt_multichain_payment(uuid,text,text)', 'EXECUTE');
     `);
     assert.equal(adminCanExecService.split("\n").at(-1), "f");
+    const deliveryCtxAuth = psql(`
+      SELECT has_function_privilege('authenticated', 'public.admin_get_bhrt_delivery_context(uuid)', 'EXECUTE');
+    `);
+    assert.equal(deliveryCtxAuth.split("\n").at(-1), "t");
+    const deliveryCtxService = psql(`
+      SELECT has_function_privilege('service_role', 'public.admin_get_bhrt_delivery_context(uuid)', 'EXECUTE');
+    `);
+    assert.equal(deliveryCtxService.split("\n").at(-1), "f");
     const anonCanExecOrder = psql(`
       SELECT has_function_privilege('anon', 'public.create_bhrt_multichain_order_checkout(text,text,numeric,text,text,numeric,timestamptz,text)', 'EXECUTE');
     `);
     assert.equal(anonCanExecOrder.split("\n").at(-1), "f");
+    const anonCanExecAdminDash = psql(`
+      SELECT has_function_privilege('anon', 'public.admin_get_presale_dashboard()', 'EXECUTE');
+    `);
+    assert.equal(anonCanExecAdminDash.split("\n").at(-1), "f");
     // Disabled method must reject order creation
     const err = psql(`
       SELECT public.create_bhrt_multichain_order_checkout(
@@ -394,7 +407,13 @@ try {
         SELECT public.admin_record_bhrt_delivery('${deliveryId}', '${deliveryTx}');
       `, { role: "authenticated", uid: ADMIN_UID });
 
-      const bhrtRaw = psql(`SELECT bhrt_amount_raw::text FROM public.bhrt_allocations WHERE id = '${approved.allocation_id}';`).split("\n").at(-1);
+      // admin_get_bhrt_delivery_context MUST return bhrt_amount_raw as an exact JSON string (>53-bit integer)
+      const delCtx = psqlJson(`
+        SELECT public.admin_get_bhrt_delivery_context('${deliveryId}');
+      `, { role: "authenticated", uid: ADMIN_UID });
+      assert.equal(typeof delCtx.allocation.bhrt_amount_raw, "string");
+      assert.match(delCtx.allocation.bhrt_amount_raw, /^[0-9]+$/);
+      const bhrtRaw = delCtx.allocation.bhrt_amount_raw;
       const delAtt = {
         key_id: HMAC_KEY_ID, attestation_id: crypto.randomUUID(), outcome: "confirmed",
         delivery_id: deliveryId, tx_hash: deliveryTx, chain_id: 56, contract: bhrtContract,
@@ -457,7 +476,7 @@ try {
     assert.equal(psqlJson(`SELECT public.finalize_bhrt_multichain_payment_attestation('${attO.key_id}','${attO.attestation_id}','${attO.payment_id}','${attO.tx_hash}',${attO.chain_id},'${attO.token_contract}','${attO.sender}','${attO.recipient}','${attO.amount_raw}',${attO.transfer_index},${attO.receipt_status},'${attO.result_code}',${attO.confirmations},'${attO.block_hash}',${attO.issued_at},${attO.expires_at},'${sigO}');`, { role: "service_role" }).status, "overpaid");
     assert.match(psql(`SELECT public.admin_review_bhrt_multichain_payment('${pO}', 'approved', 'try');`, { role: "authenticated", uid: ADMIN_UID, expectFail: true }), /exact independently verified/);
 
-    // Signed on-chain rejection & reason tampering check
+    // Signed on-chain rejection & validation checks
     const oJ = createOrder();
     const txJ = `0x${"a3".padStart(64, "0")}`;
     const pJ = psqlJson(`SELECT public.submit_bhrt_multichain_payment('${oJ.order_id}', 'BSC', 'USDT', '0x2222222222222222222222222222222222222222', '${txJ}');`, { role: "service_role" }).payment_id;
@@ -469,7 +488,21 @@ try {
       block_hash: `0x${"b3".padStart(64, "0")}`, issued_at: nowSec, expires_at: nowSec + 120,
     };
     const rejSig = await signPaymentRejectionAttestation(rej, HMAC_KEY_HEX);
-    assert.match(psql(`SELECT public.reject_bhrt_multichain_payment_attestation('${rej.key_id}','${rej.attestation_id}','${rej.payment_id}','${rej.tx_hash}',${rej.chain_id},'${rej.token_contract}','${rej.sender}','${rej.recipient}',${rej.receipt_status},'wrong_sender',${rej.confirmations},'${rej.block_hash}',${rej.issued_at},${rej.expires_at},'${rejSig}');`, { role: "service_role", expectFail: true }), /Invalid payment rejection attestation/);
+    // Mismatched reason_code vs receipt_status rejected
+    assert.match(psql(`SELECT public.reject_bhrt_multichain_payment_attestation('${rej.key_id}','${rej.attestation_id}','${rej.payment_id}','${rej.tx_hash}',${rej.chain_id},'${rej.token_contract}','${rej.sender}','${rej.recipient}',${rej.receipt_status},'wrong_sender',${rej.confirmations},'${rej.block_hash}',${rej.issued_at},${rej.expires_at},'${rejSig}');`, { role: "service_role", expectFail: true }), /does not match receipt status/);
+    // Insufficient confirmations (< min_confirmations) rejected
+    const rejLow = { ...rej, attestation_id: crypto.randomUUID(), confirmations: 1 };
+    const rejLowSig = await signPaymentRejectionAttestation(rejLow, HMAC_KEY_HEX);
+    assert.match(psql(`SELECT public.reject_bhrt_multichain_payment_attestation('${rejLow.key_id}','${rejLow.attestation_id}','${rejLow.payment_id}','${rejLow.tx_hash}',${rejLow.chain_id},'${rejLow.token_contract}','${rejLow.sender}','${rejLow.recipient}',${rejLow.receipt_status},'${rejLow.reason_code}',${rejLow.confirmations},'${rejLow.block_hash}',${rejLow.issued_at},${rejLow.expires_at},'${rejLowSig}');`, { role: "service_role", expectFail: true }), /finality requirement/);
+    // Non-EVM reason on BSC rejected
+    const rejBadReason = { ...rej, attestation_id: crypto.randomUUID(), receipt_status: 1, reason_code: "ambiguous_matching_outputs" };
+    const rejBadReasonSig = await signPaymentRejectionAttestation(rejBadReason, HMAC_KEY_HEX);
+    assert.match(psql(`SELECT public.reject_bhrt_multichain_payment_attestation('${rejBadReason.key_id}','${rejBadReason.attestation_id}','${rejBadReason.payment_id}','${rejBadReason.tx_hash}',${rejBadReason.chain_id},'${rejBadReason.token_contract}','${rejBadReason.sender}','${rejBadReason.recipient}',${rejBadReason.receipt_status},'${rejBadReason.reason_code}',${rejBadReason.confirmations},'${rejBadReason.block_hash}',${rejBadReason.issued_at},${rejBadReason.expires_at},'${rejBadReasonSig}');`, { role: "service_role", expectFail: true }), /not valid for this payment method/);
+    // EVM block_hash missing 0x prefix rejected
+    const rejNoPrefix = { ...rej, attestation_id: crypto.randomUUID(), block_hash: "b3".padStart(64, "0") };
+    assert.match(psql(`SELECT public.reject_bhrt_multichain_payment_attestation('${rejNoPrefix.key_id}','${rejNoPrefix.attestation_id}','${rejNoPrefix.payment_id}','${rejNoPrefix.tx_hash}',${rejNoPrefix.chain_id},'${rejNoPrefix.token_contract}','${rejNoPrefix.sender}','${rejNoPrefix.recipient}',${rejNoPrefix.receipt_status},'${rejNoPrefix.reason_code}',${rejNoPrefix.confirmations},'${rejNoPrefix.block_hash}',${rejNoPrefix.issued_at},${rejNoPrefix.expires_at},'${rejSig}');`, { role: "service_role", expectFail: true }), /Invalid EVM rejection evidence/);
+    // Tampered confirmations with matching signature rejected by MAC check
+    assert.match(psql(`SELECT public.reject_bhrt_multichain_payment_attestation('${rej.key_id}','${rej.attestation_id}','${rej.payment_id}','${rej.tx_hash}',${rej.chain_id},'${rej.token_contract}','${rej.sender}','${rej.recipient}',${rej.receipt_status},'${rej.reason_code}',${rej.confirmations + 1},'${rej.block_hash}',${rej.issued_at},${rej.expires_at},'${rejSig}');`, { role: "service_role", expectFail: true }), /Invalid payment rejection attestation/);
     assert.equal(psqlJson(`SELECT public.reject_bhrt_multichain_payment_attestation('${rej.key_id}','${rej.attestation_id}','${rej.payment_id}','${rej.tx_hash}',${rej.chain_id},'${rej.token_contract}','${rej.sender}','${rej.recipient}',${rej.receipt_status},'${rej.reason_code}',${rej.confirmations},'${rej.block_hash}',${rej.issued_at},${rej.expires_at},'${rejSig}');`, { role: "service_role" }).status, "rejected");
 
     // Stale rate & cap exceeded
@@ -528,6 +561,62 @@ try {
     // Admin dashboard returns all 6 payment methods
     const dash = psqlJson(`SELECT public.admin_get_presale_dashboard();`, { role: "authenticated", uid: ADMIN_UID });
     assert.equal(dash.payment_methods.length, 6);
+
+    // Non-admin authenticated user cannot read admin dashboard or delivery context
+    assert.match(psql(`SELECT public.admin_get_presale_dashboard();`, { role: "authenticated", uid: "00000000-0000-4000-8000-000000000001", expectFail: true }), /Admin access denied/);
+    assert.match(psql(`SELECT public.admin_get_bhrt_delivery_context('${delId}');`, { role: "authenticated", uid: "00000000-0000-4000-8000-000000000001", expectFail: true }), /Admin access denied/);
+    assert.equal(psqlJson(`SELECT public.admin_get_bhrt_delivery_context('${delId}');`, { role: "authenticated", uid: ADMIN_UID }).delivery.id, delId);
+
+    // Tampered delivery HMAC signature must be rejected
+    const badDelSig = "00".repeat(32);
+    const delTampered = { ...failDel, attestation_id: crypto.randomUUID(), tx_hash: delTxRetry, outcome: "confirmed", receipt_status: 1, result_code: "SUCCESS" };
+    assert.match(psql(`SELECT public.finalize_bhrt_delivery_attestation('${delTampered.key_id}','${delTampered.attestation_id}','${delTampered.outcome}','${delTampered.delivery_id}','${delTampered.tx_hash}',${delTampered.chain_id},'${delTampered.contract}','${delTampered.treasury}','${delTampered.destination}','${delTampered.amount_raw}',${delTampered.receipt_status},'${delTampered.result_code}',${delTampered.confirmations},'${delTampered.block_hash}',${delTampered.issued_at},${delTampered.expires_at},'${badDelSig}');`, { role: "service_role", expectFail: true }), /Invalid delivery attestation/);
+
+    // Expired order cannot accept payment submission
+    const oExp = createOrder("1000", "BSC", "USDT");
+    psql(`UPDATE public.purchase_orders SET quote_expires_at = now() - interval '1 minute' WHERE id = '${oExp.order_id}';`);
+    assert.match(psql(`SELECT public.submit_bhrt_multichain_payment('${oExp.order_id}', 'BSC', 'USDT', '0x2222222222222222222222222222222222222222', '0x${"e9".padStart(64, "0")}');`, { role: "service_role", expectFail: true }), /Order has expired/);
+
+    // Wrong chain ID or wrong token contract rejected during payment attestation
+    const oWrong = createOrder("1000", "BSC", "USDT");
+    const txW = `0x${"a8".padStart(64, "0")}`;
+    const pW = psqlJson(`SELECT public.submit_bhrt_multichain_payment('${oWrong.order_id}', 'BSC', 'USDT', '0x2222222222222222222222222222222222222222', '${txW}');`, { role: "service_role" }).payment_id;
+    const attWrongChain = { ...attU, attestation_id: crypto.randomUUID(), payment_id: pW, tx_hash: txW, chain_id: 1, amount_raw: oWrong.quote.expected_payment_amount_raw, result_code: "EXACT" };
+    const sigWrongChain = await signPaymentAttestation(attWrongChain, HMAC_KEY_HEX);
+    assert.match(psql(`SELECT public.finalize_bhrt_multichain_payment_attestation('${attWrongChain.key_id}','${attWrongChain.attestation_id}','${attWrongChain.payment_id}','${attWrongChain.tx_hash}',${attWrongChain.chain_id},'${attWrongChain.token_contract}','${attWrongChain.sender}','${attWrongChain.recipient}','${attWrongChain.amount_raw}',${attWrongChain.transfer_index},${attWrongChain.receipt_status},'${attWrongChain.result_code}',${attWrongChain.confirmations},'${attWrongChain.block_hash}',${attWrongChain.issued_at},${attWrongChain.expires_at},'${sigWrongChain}');`, { role: "service_role", expectFail: true }), /does not match configuration/);
+    const attWrongTok = { ...attWrongChain, attestation_id: crypto.randomUUID(), chain_id: 56, token_contract: "0x4444444444444444444444444444444444444444" };
+    const sigWrongTok = await signPaymentAttestation(attWrongTok, HMAC_KEY_HEX);
+    assert.match(psql(`SELECT public.finalize_bhrt_multichain_payment_attestation('${attWrongTok.key_id}','${attWrongTok.attestation_id}','${attWrongTok.payment_id}','${attWrongTok.tx_hash}',${attWrongTok.chain_id},'${attWrongTok.token_contract}','${attWrongTok.sender}','${attWrongTok.recipient}','${attWrongTok.amount_raw}',${attWrongTok.transfer_index},${attWrongTok.receipt_status},'${attWrongTok.result_code}',${attWrongTok.confirmations},'${attWrongTok.block_hash}',${attWrongTok.issued_at},${attWrongTok.expires_at},'${sigWrongTok}');`, { role: "service_role", expectFail: true }), /does not match configuration/);
+
+    // Presale allocation cap enforcement across active reservations (400M total incl. 10% bonus)
+    assert.match(psql(`SELECT public.create_bhrt_multichain_order_checkout('${bhrtDest}', '0x2222222222222222222222222222222222222222', 363636363, 'BSC', 'USDT', 1, now(), 'cap-remaining');`, { role: "service_role", expectFail: true }), /Insufficient BHRT allocation remaining/);
+
+    // admin_record_bhrt_delivery rejects NULL tx_hash and non-BSC delivery rows
+    assert.match(psql(`SELECT public.admin_record_bhrt_delivery('${delId}', NULL);`, { role: "authenticated", uid: ADMIN_UID, expectFail: true }), /Invalid transaction hash/);
+    psql(`UPDATE public.token_deliveries SET status = 'failed', network = 'ETHEREUM' WHERE id = '${delId}';`);
+    assert.match(psql(`SELECT public.admin_record_bhrt_delivery('${delId}', '0x${"d4".padStart(64, "0")}');`, { role: "authenticated", uid: ADMIN_UID, expectFail: true }), /not available for submission/);
+    psql(`UPDATE public.token_deliveries SET network = 'BSC' WHERE id = '${delId}';`);
+
+    // Verified payment cannot be approved while its payment method is disabled
+    const oDis = createOrder("1000", "BSC", "USDT");
+    const txDis = `0x${"a9".padStart(64, "0")}`;
+    const pDis = psqlJson(`SELECT public.submit_bhrt_multichain_payment('${oDis.order_id}', 'BSC', 'USDT', '0x2222222222222222222222222222222222222222', '${txDis}');`, { role: "service_role" }).payment_id;
+    const attDis = { ...attU, attestation_id: crypto.randomUUID(), payment_id: pDis, tx_hash: txDis, amount_raw: oDis.quote.expected_payment_amount_raw, result_code: "EXACT" };
+    const sigDis = await signPaymentAttestation(attDis, HMAC_KEY_HEX);
+    assert.equal(psqlJson(`SELECT public.finalize_bhrt_multichain_payment_attestation('${attDis.key_id}','${attDis.attestation_id}','${attDis.payment_id}','${attDis.tx_hash}',${attDis.chain_id},'${attDis.token_contract}','${attDis.sender}','${attDis.recipient}','${attDis.amount_raw}',${attDis.transfer_index},${attDis.receipt_status},'${attDis.result_code}',${attDis.confirmations},'${attDis.block_hash}',${attDis.issued_at},${attDis.expires_at},'${sigDis}');`, { role: "service_role" }).status, "verified");
+    // Mismatched receiving address snapshot must block approval
+    psql(`UPDATE public.purchase_orders SET receiving_address_snapshot = '0x9999999999999999999999999999999999999999' WHERE id = '${oDis.order_id}';`);
+    assert.match(psql(`SELECT public.admin_review_bhrt_multichain_payment('${pDis}', 'approved', 'bad addr');`, { role: "authenticated", uid: ADMIN_UID, expectFail: true }), /addresses do not match/);
+    psql(`UPDATE public.purchase_orders SET receiving_address_snapshot = '${treasuryEvm}' WHERE id = '${oDis.order_id}';`);
+    // Mismatched payment/order asset must block approval
+    psql(`UPDATE public.purchase_orders SET payment_asset = 'BNB' WHERE id = '${oDis.order_id}';`);
+    assert.match(psql(`SELECT public.admin_review_bhrt_multichain_payment('${pDis}', 'approved', 'bad asset');`, { role: "authenticated", uid: ADMIN_UID, expectFail: true }), /method does not match order/);
+    psql(`UPDATE public.purchase_orders SET payment_asset = 'USDT' WHERE id = '${oDis.order_id}';`);
+    // Disabled payment method must block approval, while rejection remains allowed
+    psql(`UPDATE public.payment_network_config SET enabled = false WHERE network = 'BSC' AND asset = 'USDT';`);
+    assert.match(psql(`SELECT public.admin_review_bhrt_multichain_payment('${pDis}', 'approved', 'try disabled');`, { role: "authenticated", uid: ADMIN_UID, expectFail: true }), /disabled or unavailable/);
+    assert.equal(psqlJson(`SELECT public.admin_review_bhrt_multichain_payment('${pDis}', 'rejected', 'method paused');`, { role: "authenticated", uid: ADMIN_UID }).decision, "rejected");
+    psql(`UPDATE public.payment_network_config SET enabled = true WHERE network = 'BSC' AND asset = 'USDT';`);
   });
 
   console.log(`\nALL ${passed} POSTGRESQL STAGING INTEGRATION CHECKS PASSED.`);

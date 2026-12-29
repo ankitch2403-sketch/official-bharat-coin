@@ -54,6 +54,15 @@ Deno.serve(async (req) => {
     }
 
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (body.bhrt_receiving_wallet !== undefined) {
+      const { error: orderLookupError } = await db.rpc("get_bhrt_order_status", {
+        p_order_id: body.order_id,
+        p_bhrt_receiving_wallet: body.bhrt_receiving_wallet.trim(),
+      });
+      if (orderLookupError) {
+        return json({ error: "Order and BHRT receiving wallet do not match" }, 400);
+      }
+    }
     const { data, error } = await db.rpc("submit_bhrt_multichain_payment", {
       p_order_id: body.order_id,
       p_network: network,

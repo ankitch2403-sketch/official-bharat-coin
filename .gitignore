@@ -1,0 +1,23 @@
+# Dependencies & runtime
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Supabase local state & database dumps / backups (never commit live data or keys)
+supabase/.temp/
+supabase/inspection/production-data-*.sql
+supabase/inspection/production-schema-*.sql
+supabase/migration-backups/
+before-*.sql
+*.dump
+
+# Archives & local scratch files
+*.zip
+bhrt-final-input.txt
+bhrt-payment-inspection.txt
+BSC
+USDT

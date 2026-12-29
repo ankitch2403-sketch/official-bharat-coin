@@ -83,6 +83,21 @@ test("EVM ignores removed logs and rejects malformed topic padding or mismatched
   assert.equal((await verifyEvmPayment({ ...base, fetchImpl: badTopicFetch.fetchImpl })).status, "verified");
 
   assert.equal((await verifyEvmPayment({ ...base, fetchImpl: evmFetch({ txHash: `0x${"9".repeat(64)}` }).fetchImpl })).reason, "transaction_hash_mismatch");
+  assert.equal((await verifyEvmPayment({ ...base, fetchImpl: evmFetch({ txHash: "" }).fetchImpl })).reason, "transaction_hash_mismatch");
+
+  // Skewed RPC response where transaction.blockHash disagrees with receipt.blockHash must stay pending.
+  const skewedFetch = async (_url, init) => {
+    const { method } = JSON.parse(init.body);
+    const result = method === "eth_chainId" ? "0x38"
+      : method === "eth_getTransactionReceipt" ? { transactionHash: EVM_HASH, status: "0x1", blockHash: BLOCK_HASH, blockNumber: "0x64", from: SENDER, logs: [] }
+      : method === "eth_getTransactionByHash" ? { hash: EVM_HASH, from: SENDER, to: CONTRACT, value: "0x0", blockHash: `0x${"1".repeat(64)}`, blockNumber: "0x64" }
+      : method === "eth_blockNumber" ? "0x78"
+      : { hash: BLOCK_HASH, number: "0x64" };
+    return new Response(JSON.stringify({ result }));
+  };
+  const skewed = await verifyEvmPayment({ ...base, fetchImpl: skewedFetch });
+  assert.equal(skewed.status, "pending_verification");
+  assert.equal(skewed.reason, "receipt_not_canonical");
 });
 
 test("EVM provider mock verifies native BNB and ETH raw values", async () => {
@@ -120,6 +135,9 @@ test("EVM checks reject wrong network, sender, recipient, contract and failed tr
   assert.equal(failed.reason, "transaction_failed");
   assert.equal(failed.receipt_status, 0);
   assert.equal(failed.conclusive, true);
+  const failedUnconfirmed = await verifyEvmPayment({ ...base, fetchImpl: evmFetch({ status: "0x0", confirmations: 2 }).fetchImpl });
+  assert.equal(failedUnconfirmed.reason, "transaction_failed");
+  assert.equal(failedUnconfirmed.conclusive, false);
 });
 
 test("EVM verifier returns pending, underpaid and overpaid without rounding", async () => {
@@ -197,6 +215,41 @@ test("TRON verifies address checksum, contract, owner_address, canonical block, 
   assert.equal((await verifyTronPayment({ ...base, fetchImpl: tronFetch({ amount: "99" }).fetchImpl })).status, "underpaid");
   assert.equal((await verifyTronPayment({ ...base, fetchImpl: tronFetch({ amount: "101" }).fetchImpl })).status, "overpaid");
   await assert.rejects(() => verifyTronPayment({ ...base, sender: `${TRON_SENDER.slice(0, -1)}A`, fetchImpl: tronFetch().fetchImpl }), /checksum|Base58/);
+  const multiContractFetch = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith("gettransactionbyid")) {
+      const senderHex = await tronAddressHex(TRON_SENDER);
+      return new Response(JSON.stringify({
+        txID: TRON_HASH,
+        raw_data: { contract: [
+          { type: "TriggerSmartContract", parameter: { value: { owner_address: senderHex, contract_address: await tronAddressHex(TRON_CONTRACT) } } },
+          { type: "TransferContract", parameter: { value: { owner_address: senderHex, to_address: senderHex, amount: 1 } } },
+        ] },
+      }));
+    }
+    return tronFetch().fetchImpl(url);
+  };
+  assert.equal((await verifyTronPayment({ ...base, fetchImpl: multiContractFetch })).reason, "transaction_contract_missing");
+
+  // Missing success status in both tx.ret and info.receipt.result must fail closed as pending.
+  const missingStatusFetch = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith("gettransactioninfobyid")) {
+      const senderHex = await tronAddressHex(TRON_SENDER);
+      return new Response(JSON.stringify({
+        id: TRON_HASH, blockNumber: 100, blockHash: TRON_BLOCK,
+        log: [{
+          address: (await tronAddressHex(TRON_CONTRACT)).slice(2),
+          topics: [TRANSFER_TOPIC.slice(2), tronTopicAddress(senderHex), tronTopicAddress(senderHex)],
+          data: BigInt(100).toString(16).padStart(64, "0"),
+        }],
+      }));
+    }
+    return tronFetch().fetchImpl(url);
+  };
+  const noStatus = await verifyTronPayment({ ...base, fetchImpl: missingStatusFetch });
+  assert.equal(noStatus.status, "pending_verification");
+  assert.equal(noStatus.reason, "invalid_receipt_status");
 });
 
 const BTC_SENDER = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
@@ -254,4 +307,21 @@ test("Bitcoin rejects invalid wallet syntax, ambiguous outputs, wrong sender, no
   assert.equal((await verifyBitcoinPayment({ ...base, fetchImpl: bitcoinFetch({ genesisHash: "1".repeat(64) }) })).reason, "wrong_network");
   assert.equal((await verifyBitcoinPayment({ ...base, expectedRaw: "101", fetchImpl: bitcoinFetch() })).status, "underpaid");
   assert.equal((await verifyBitcoinPayment({ ...base, expectedRaw: "99", fetchImpl: bitcoinFetch() })).status, "overpaid");
+
+  // Incomplete Esplora vin prevout data must stay pending instead of conclusively rejecting.
+  const missingPrevoutFetch = async (url) => {
+    const path = new URL(url).pathname;
+    if (path === `/tx/${BTC_HASH}`) {
+      return new Response(JSON.stringify({
+        txid: BTC_HASH,
+        status: { confirmed: true, block_height: 100, block_hash: BTC_BLOCK },
+        vin: [{ txid: "1".repeat(64), vout: 0 }],
+        vout: [{ scriptpubkey_address: BTC_RECIPIENT, value: 100 }],
+      }));
+    }
+    return bitcoinFetch()(url);
+  };
+  const noPrevout = await verifyBitcoinPayment({ ...base, fetchImpl: missingPrevoutFetch });
+  assert.equal(noPrevout.status, "pending_verification");
+  assert.equal(noPrevout.reason, "sender_data_unavailable");
 });

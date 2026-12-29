@@ -64,7 +64,9 @@ export async function getTrustedUsdtPerAssetRate({
   url.searchParams.set("vs_currencies", "usd");
   url.searchParams.set("include_last_updated_at", "true");
   const headers = { accept: "application/json" };
-  if (apiKey) headers["x-cg-demo-api-key"] = apiKey;
+  if (apiKey) {
+    headers[url.hostname === "pro-api.coingecko.com" ? "x-cg-pro-api-key" : "x-cg-demo-api-key"] = apiKey;
+  }
   const signal = typeof AbortSignal?.timeout === "function" && timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
   const response = await fetchImpl(url, { headers, signal });
   if (!response.ok) throw new Error(`Rate provider HTTP ${response.status}`);
