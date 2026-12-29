@@ -82,6 +82,7 @@ Deno.serve(async (req) => {
         asset,
         apiUrl: Deno.env.get("COINGECKO_API_URL") || "https://api.coingecko.com/api/v3/simple/price",
         apiKey: Deno.env.get("COINGECKO_API_KEY") || "",
+        fallbackApiUrl: Deno.env.get("OKX_API_URL") || "https://www.okx.com/api/v5/market/ticker",
       });
     } catch {
       return json({ error: "A fresh server exchange rate is unavailable. No order was created." }, 503);

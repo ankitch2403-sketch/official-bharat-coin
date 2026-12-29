@@ -70,3 +70,174 @@ test("CoinGecko API key uses demo header on api.coingecko.com and pro header on 
   assert.equal((await headersFor("https://api.coingecko.com/api/v3/simple/price", "demo-k"))["x-cg-demo-api-key"], "demo-k");
   assert.equal((await headersFor("https://pro-api.coingecko.com/api/v3/simple/price", "pro-k"))["x-cg-pro-api-key"], "pro-k");
 });
+
+test("primary success does not call secondary fallback provider", async () => {
+  const now = 1_800_000_000_000;
+  const updated = now / 1000 - 15;
+  const calls = [];
+  const result = await getTrustedUsdtPerAssetRate({
+    network: "BITCOIN", asset: "BTC", now,
+    fetchImpl: async (url) => {
+      calls.push(String(url));
+      return new Response(JSON.stringify({
+        bitcoin: { usd: 50000, last_updated_at: updated },
+        tether: { usd: 1, last_updated_at: updated },
+      }));
+    },
+  });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /coingecko\.com/);
+  assert.equal(result.provider, "CoinGecko simple/price");
+  assert.equal(result.rate, "50000");
+});
+
+test("falls back to OKX ticker when CoinGecko rate-limits, is stale, or fails", async () => {
+  const now = 1_800_000_000_000;
+  const tsMs = String(now - 5_000);
+  const calls = [];
+  const result = await getTrustedUsdtPerAssetRate({
+    network: "BSC", asset: "BNB", now,
+    fetchImpl: async (url) => {
+      const target = String(url);
+      calls.push(target);
+      if (target.includes("coingecko.com")) return new Response("", { status: 429 });
+      return new Response(JSON.stringify({
+        code: "0",
+        data: [{ instId: "BNB-USDT", last: "458.39", ts: tsMs }],
+      }));
+    },
+  });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /coingecko\.com/);
+  assert.match(calls[1], /okx\.com.*instId=BNB-USDT/);
+  assert.equal(result.provider, "OKX ticker");
+  assert.equal(result.rate, "458.39");
+  assert.equal(result.updatedAt, Math.floor(Number(tsMs) / 1000));
+});
+
+test("rejects when both providers fail and preserves both failure reasons", async () => {
+  const now = 1_800_000_000_000;
+  await assert.rejects(
+    () => getTrustedUsdtPerAssetRate({
+      network: "TRON", asset: "TRX", now,
+      fetchImpl: async (url) => {
+        if (String(url).includes("coingecko.com")) return new Response("", { status: 429 });
+        return new Response("", { status: 503 });
+      },
+    }),
+    /All exchange rate providers failed.*HTTP 429.*HTTP 503/,
+  );
+});
+
+test("rejects stale, future-dated, and malformed OKX fallback responses", async () => {
+  const now = 1_800_000_000_000;
+  const makeFetch = (okxPayload) => async (url) => {
+    if (String(url).includes("coingecko.com")) return new Response("", { status: 429 });
+    return new Response(JSON.stringify(okxPayload));
+  };
+  await assert.rejects(
+    () => getTrustedUsdtPerAssetRate({
+      network: "ETHEREUM", asset: "ETH", now,
+      fetchImpl: makeFetch({ code: "0", data: [{ instId: "ETH-USDT", last: "1550", ts: String(now - 121_000) }] }),
+    }),
+    /stale/,
+  );
+  await assert.rejects(
+    () => getTrustedUsdtPerAssetRate({
+      network: "ETHEREUM", asset: "ETH", now,
+      fetchImpl: makeFetch({ code: "0", data: [{ instId: "ETH-USDT", last: "1550", ts: String(now + 31_000) }] }),
+    }),
+    /future-dated/,
+  );
+  await assert.rejects(
+    () => getTrustedUsdtPerAssetRate({
+      network: "ETHEREUM", asset: "ETH", now,
+      fetchImpl: makeFetch({ code: "1", data: [] }),
+    }),
+    /invalid schema/,
+  );
+  await assert.rejects(
+    () => getTrustedUsdtPerAssetRate({
+      network: "ETHEREUM", asset: "ETH", now,
+      fetchImpl: makeFetch({ code: "0", data: [{ instId: "BTC-USDT", last: "48000", ts: String(now) }] }),
+    }),
+    /mismatched instrument/,
+  );
+  await assert.rejects(
+    () => getTrustedUsdtPerAssetRate({
+      network: "ETHEREUM", asset: "ETH", now,
+      fetchImpl: makeFetch({ code: "0", data: [{ instId: "ETH-USDT", last: "0", ts: String(now) }] }),
+    }),
+    /non-positive/,
+  );
+  await assert.rejects(
+    () => getTrustedUsdtPerAssetRate({
+      network: "ETHEREUM", asset: "ETH", now,
+      fetchImpl: makeFetch({ code: "0", data: [{ instId: "ETH-USDT", last: "1550", ts: "not-a-ts" }] }),
+    }),
+    /invalid timestamp/,
+  );
+  await assert.rejects(
+    () => getTrustedUsdtPerAssetRate({
+      network: "ETHEREUM", asset: "ETH", now,
+      fetchImpl: makeFetch({ code: 0, data: [{ instId: "ETH-USDT", last: "1550", ts: String(now) }] }),
+    }),
+    /invalid schema/,
+  );
+});
+
+test("falls back to OKX ticker when CoinGecko times out", async () => {
+  const now = 1_800_000_000_000;
+  const tsMs = String(now - 3_000);
+  const calls = [];
+  const result = await getTrustedUsdtPerAssetRate({
+    network: "ETHEREUM", asset: "ETH", now,
+    fetchImpl: async (url) => {
+      const target = String(url);
+      calls.push(target);
+      if (target.includes("coingecko.com")) {
+        throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+      }
+      return new Response(JSON.stringify({
+        code: "0",
+        data: [{ instId: "ETH-USDT", last: "1548.25", ts: tsMs }],
+      }));
+    },
+  });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /coingecko\.com/);
+  assert.match(calls[1], /okx\.com.*instId=ETH-USDT/);
+  assert.equal(result.provider, "OKX ticker");
+  assert.equal(result.rate, "1548.25");
+  assert.equal(result.updatedAt, Math.floor(Number(tsMs) / 1000));
+});
+
+test("falls back to OKX ticker when CoinGecko returns a stale response", async () => {
+  const now = 1_800_000_000_000;
+  const staleUpdated = now / 1000 - 180;
+  const tsMs = String(now - 4_000);
+  const calls = [];
+  const result = await getTrustedUsdtPerAssetRate({
+    network: "BITCOIN", asset: "BTC", now,
+    fetchImpl: async (url) => {
+      const target = String(url);
+      calls.push(target);
+      if (target.includes("coingecko.com")) {
+        return new Response(JSON.stringify({
+          bitcoin: { usd: 48000, last_updated_at: staleUpdated },
+          tether: { usd: 1, last_updated_at: staleUpdated },
+        }));
+      }
+      return new Response(JSON.stringify({
+        code: "0",
+        data: [{ instId: "BTC-USDT", last: "48250.5", ts: tsMs }],
+      }));
+    },
+  });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /coingecko\.com/);
+  assert.match(calls[1], /okx\.com.*instId=BTC-USDT/);
+  assert.equal(result.provider, "OKX ticker");
+  assert.equal(result.rate, "48250.5");
+  assert.equal(result.updatedAt, Math.floor(Number(tsMs) / 1000));
+});
