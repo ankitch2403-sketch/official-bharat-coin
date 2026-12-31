@@ -1,0 +1,378 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [7 0 R 9 0 R 11 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Length 3596 >>
+stream
+BT
+/F2 14 Tf
+1 0 0 1 48 744 Tm
+(BHARAT COIN \(BHRT\) -- WHITEPAPER v1.1 \(DRAFT\)) Tj
+/F1 9 Tf
+1 0 0 1 48 720 Tm
+(Status: Project policies approved \(2026-12-31\). Independent Indian VDA/FIU-IND legal review) Tj
+/F1 9 Tf
+1 0 0 1 48 707 Tm
+(mandatory before public sales.) Tj
+/F1 9 Tf
+1 0 0 1 48 694 Tm
+(Website: https://bharatcoin.online  |  Email: info@bharatcoin.online) Tj
+/F1 9 Tf
+1 0 0 1 48 681 Tm
+(Telegram: https://t.me/BharatCoin_official  |  X: https://x.com/CoinBharat7234) Tj
+/F1 9 Tf
+1 0 0 1 48 668 Tm
+(Original v1.0 PDF preserved unchanged as Bharat_Coin_Whitepaper_v1.0.pdf) Tj
+/F2 12 Tf
+1 0 0 1 48 647 Tm
+(1. Introduction) Tj
+/F1 10 Tf
+1 0 0 1 48 628 Tm
+(Bharat Coin \(BHRT\) is a BEP-20 digital token deployed on BNB Smart Chain \(Chain ID 56\).) Tj
+/F1 10 Tf
+1 0 0 1 48 614 Tm
+(The project focuses on clear public documentation, verifiable on-chain parameters, and) Tj
+/F1 10 Tf
+1 0 0 1 48 600 Tm
+(honest disclosure of current status, risks, and approved policies.) Tj
+/F2 9.5 Tf
+1 0 0 1 56 582 Tm
+(CORRECTION FROM v1.0: Whitepaper v1.0 claimed 'Decentralized -- No central authority) Tj
+/F2 9.5 Tf
+1 0 0 1 56 568.5 Tm
+(controls the ecosystem' and 'Community Driven -- Built for and governed by the) Tj
+/F2 9.5 Tf
+1 0 0 1 56 555.0 Tm
+(community.' Those claims are removed because owner\(\) is NOT renounced and no on-) Tj
+/F2 9.5 Tf
+1 0 0 1 56 541.5 Tm
+(chain community governance is implemented.) Tj
+/F2 12 Tf
+1 0 0 1 48 516.0 Tm
+(2. Verified Token Parameters \(Sourcify Exact Match + BSC RPC\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 497.0 Tm
+(- Token Name / Symbol: Bharat Coin \(BHRT\), BEP-20, 18 decimals, BSC \(Chain ID 56\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 481.5 Tm
+(- Contract Address: 0x8e5D54b988062f962Bb6E353044Df73c91Cb088F \(non-proxy\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 466.0 Tm
+(- Total Supply: 1,000,000,000 BHRT \(pure constant; fixed\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 450.5 Tm
+(- On-Chain Owner \(owner\(\)\): 0x2901fb75268dc9679a6f32c9f3281561a1dce171 \(NOT renounced\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 435.0 Tm
+(- Transfer Tax \(taxEnabled\(\)\): TRUE -- 0.5% total on non-exempt transfers \(buyTax=25,) Tj
+/F1 9.5 Tf
+1 0 0 1 54 421.5 Tm
+(  sellTax=25\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 406.0 Tm
+(- Tax Wallet \(taxWallet\(\)\): 0x2901fb75268dc9679a6f32c9f3281561a1dce171 \(immutable\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 390.5 Tm
+(- Tax-Exempt: owner\(\) and contract ONLY \(0xA840...531A is NOT tax-exempt\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 375.0 Tm
+(- Source: Sourcify exact_match \(creation+runtime\), solc 0.8.20+commit.a1b79de6,) Tj
+/F1 9.5 Tf
+1 0 0 1 54 361.5 Tm
+(  verified 2025-12-25) Tj
+/F2 12 Tf
+1 0 0 1 48 338.0 Tm
+(3. Verified Owner Permissions & Limitations) Tj
+/F1 10 Tf
+1 0 0 1 48 319.0 Tm
+(ONLY TWO onlyOwner functions exist in contracts/bharatcoin.sol:) Tj
+/F1 9.5 Tf
+1 0 0 1 54 301.0 Tm
+(- disableTaxForever\(\): irreversibly sets buyTax=0, sellTax=0, taxEnabled=false \(will) Tj
+/F1 9.5 Tf
+1 0 0 1 54 287.5 Tm
+(  NOT be called\).) Tj
+/F1 9.5 Tf
+1 0 0 1 54 272.0 Tm
+(- renounceOwnership\(\): irreversibly sets owner = address\(0\).) Tj
+/F1 10 Tf
+1 0 0 1 48 256.5 Tm
+(Verified NOT present: no mint, no burn, no pause/stop transfers, no blacklist/freeze, no) Tj
+/F1 10 Tf
+1 0 0 1 48 242.5 Tm
+(tax increase/re-enable, no taxWallet or exemption setter, no token rescue/withdraw, no) Tj
+/F1 10 Tf
+1 0 0 1 48 228.5 Tm
+(transferOwnership, and no proxy/upgradeability.) Tj
+/F1 10 Tf
+1 0 0 1 48 210.5 Tm
+(No on-chain community governance \(DAO / voting\) is implemented or claimed.) Tj
+/F1 8.5 Tf
+1 0 0 1 510 28 Tm
+(Page 1 of 3) Tj
+/F1 8.5 Tf
+1 0 0 1 48 28 Tm
+(Bharat Coin \(BHRT\) -- Whitepaper v1.1 DRAFT) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 3460 >>
+stream
+BT
+/F2 12 Tf
+1 0 0 1 48 744 Tm
+(4. Presale Structure and Approved Terms) Tj
+/F1 9.5 Tf
+1 0 0 1 54 725 Tm
+(- Presale Allocation Cap: 400,000,000 BHRT \(40% of total supply, INCLUDING bonuses\);) Tj
+/F1 9.5 Tf
+1 0 0 1 54 711.5 Tm
+(  unused portion remains in treasury) Tj
+/F1 9.5 Tf
+1 0 0 1 54 696.0 Tm
+(- Non-Presale Supply: 600,000,000 BHRT \(60% of total supply\) reserved in treasury \(no) Tj
+/F1 9.5 Tf
+1 0 0 1 54 682.5 Tm
+(  sub-allocation % assigned\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 667.0 Tm
+(- Base Price: 0.27778 USDT per 1,000 BHRT \(server-side exact integer arithmetic\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 651.5 Tm
+(- Bonus Tier 1: 5% on order subtotal strictly above 50 USDT) Tj
+/F1 9.5 Tf
+1 0 0 1 54 636.0 Tm
+(- Bonus Tier 2: 10% on order subtotal strictly above 100 USDT) Tj
+/F1 9.5 Tf
+1 0 0 1 54 620.5 Tm
+(- BHRT Delivery Network & Source: BSC \(BEP-20\) from tax-exempt owner wallet) Tj
+/F1 9.5 Tf
+1 0 0 1 54 607.0 Tm
+(  0x2901...171) Tj
+/F1 9.5 Tf
+1 0 0 1 54 591.5 Tm
+(- Delivery Target: within 7 business days after payment verification and admin) Tj
+/F1 9.5 Tf
+1 0 0 1 54 578.0 Tm
+(  approval) Tj
+/F1 9.5 Tf
+1 0 0 1 54 562.5 Tm
+(- Vesting: NONE \(no vesting\); immediate delivery after admin approval subject to) Tj
+/F1 9.5 Tf
+1 0 0 1 54 549.0 Tm
+(  7-business-day target) Tj
+/F1 9.5 Tf
+1 0 0 1 54 533.5 Tm
+(- Quote Validity: 30 minutes \(stale >120s and future-dated >30s rates rejected\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 518.0 Tm
+(- Public Checkout Status: DISABLED \(paymentsEnabled: false; all 6 methods disabled\)) Tj
+/F2 12 Tf
+1 0 0 1 48 494.5 Tm
+(Treasury Receiving Addresses \(All Currently Disabled\)) Tj
+/F3 7.8 Tf
+1 0 0 1 52 475.5 Tm
+(BSC \(56\)   USDT \(BEP-20\)  0xA840bcA1db5338e4570B31353A1B0f2bD221531A  18 dec, 15 conf) Tj
+/F3 7.8 Tf
+1 0 0 1 52 463.5 Tm
+(  Token Contract: 0x55d398326f99059fF775485246999027B3197955) Tj
+/F3 7.8 Tf
+1 0 0 1 52 451.5 Tm
+(BSC \(56\)   BNB \(native\)   0xA840bcA1db5338e4570B31353A1B0f2bD221531A  18 dec, 15 conf) Tj
+/F3 7.8 Tf
+1 0 0 1 52 439.5 Tm
+(TRON       USDT \(TRC-20\)  TMj5h6C9pD47SjN8WxvB7sKpMWRrBgC2VW          6 dec, 20 conf) Tj
+/F3 7.8 Tf
+1 0 0 1 52 427.5 Tm
+(  Token Contract: TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t) Tj
+/F3 7.8 Tf
+1 0 0 1 52 415.5 Tm
+(TRON       TRX \(native\)   TMj5h6C9pD47SjN8WxvB7sKpMWRrBgC2VW          6 dec, 20 conf) Tj
+/F3 7.8 Tf
+1 0 0 1 52 403.5 Tm
+(Ethereum   ETH \(native\)   0xA840bcA1db5338e4570B31353A1B0f2bD221531A  18 dec, 12 conf) Tj
+/F3 7.8 Tf
+1 0 0 1 52 391.5 Tm
+(Bitcoin    BTC \(mainnet\)  bc1q8zduf88qyazy27rnza6ktjngx7pepjcujh7gmt   8 dec,  3 conf) Tj
+/F2 12 Tf
+1 0 0 1 48 371.5 Tm
+(5. Approved Exception & Refund Policies \(Legal Review Pending\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 352.5 Tm
+(- Transfer Tax: Keep 0.5% transfer tax enabled; presale deliveries originate from tax-) Tj
+/F1 9.5 Tf
+1 0 0 1 54 339.0 Tm
+(  exempt owner wallet.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 323.5 Tm
+(- Underpayment: Order is held for buyer top-up \(never auto-allocated\).) Tj
+/F1 9.5 Tf
+1 0 0 1 54 308.0 Tm
+(- Overpayment: Manual admin review; NO automatic extra BHRT allocated.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 292.5 Tm
+(- Wrong-Network / Misdirected Funds: Best-effort recovery only; NO guaranteed refund.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 277.0 Tm
+(- Legal Review: Independent Indian VDA / FIU-IND legal review is mandatory before) Tj
+/F1 9.5 Tf
+1 0 0 1 54 263.5 Tm
+(  public sales.) Tj
+/F1 8.5 Tf
+1 0 0 1 510 28 Tm
+(Page 2 of 3) Tj
+/F1 8.5 Tf
+1 0 0 1 48 28 Tm
+(Bharat Coin \(BHRT\) -- Whitepaper v1.1 DRAFT) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Length 3308 >>
+stream
+BT
+/F2 12 Tf
+1 0 0 1 48 744 Tm
+(6. Security, Audits, Liquidity and Partnerships Status) Tj
+/F1 9.5 Tf
+1 0 0 1 54 725 Tm
+(- Independent Security Audit: NONE claimed or published \(verified source is not an) Tj
+/F1 9.5 Tf
+1 0 0 1 54 711.5 Tm
+(  audit\).) Tj
+/F1 9.5 Tf
+1 0 0 1 54 696.0 Tm
+(- DEX Liquidity Lock: NONE published on this website.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 680.5 Tm
+(- Partnerships / Exchange Listings: NONE claimed.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 665.0 Tm
+(- Payment Verification: Submitted transaction hashes never auto-allocate tokens.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 651.5 Tm
+(  Server-side verifiers validate chain ID/genesis, receipt status, canonical block) Tj
+/F1 9.5 Tf
+1 0 0 1 54 638.0 Tm
+(  hash, sender, recipient, token contract, exact raw integer amount, transfer index,) Tj
+/F1 9.5 Tf
+1 0 0 1 54 624.5 Tm
+(  and confirmations before signing an HMAC attestation verified inside PostgreSQL.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 609.0 Tm
+(- Delivery Tax Safety: verify-delivery fails closed \(HTTP 409\) if taxEnabled is true) Tj
+/F1 9.5 Tf
+1 0 0 1 54 595.5 Tm
+(  and neither sender nor recipient is tax-exempt.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 580.0 Tm
+(- QR Privacy: Checkout never transmits addresses or amounts to external QR image) Tj
+/F1 9.5 Tf
+1 0 0 1 54 566.5 Tm
+(  servers.) Tj
+/F2 12 Tf
+1 0 0 1 48 543.0 Tm
+(7. High-Level Roadmap \(Non-Binding\)) Tj
+/F1 9.5 Tf
+1 0 0 1 54 524.0 Tm
+(- Phase 1 -- Foundation: Public website, social channels, BSC token deployment,) Tj
+/F1 9.5 Tf
+1 0 0 1 54 510.5 Tm
+(  verified contract source, and transparency/legal pages.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 495.0 Tm
+(- Phase 2 -- Legal Review & Final Checks: Independent Indian VDA / FIU-IND legal) Tj
+/F1 9.5 Tf
+1 0 0 1 54 481.5 Tm
+(  review, Dashboard security settings, and treasury verification.) Tj
+/F1 9.5 Tf
+1 0 0 1 54 466.0 Tm
+(- Phase 3 -- Controlled Testing & Ecosystem: Controlled small-value live payment) Tj
+/F1 9.5 Tf
+1 0 0 1 54 452.5 Tm
+(  testing \(after owner sign-off and legal clearance\), community updates, and future) Tj
+/F1 9.5 Tf
+1 0 0 1 54 439.0 Tm
+(  utility/listing evaluations only when confirmed.) Tj
+/F2 12 Tf
+1 0 0 1 48 415.5 Tm
+(8. Risk Disclosures and Legal Notice) Tj
+/F1 10 Tf
+1 0 0 1 48 396.5 Tm
+(Digital assets are highly volatile and speculative and may lose all value. Blockchain) Tj
+/F1 10 Tf
+1 0 0 1 48 382.5 Tm
+(transactions are irreversible; sending funds on the wrong network or to the wrong) Tj
+/F1 10 Tf
+1 0 0 1 48 368.5 Tm
+(address can cause permanent loss. Smart-contract ownership is NOT renounced, a 0.5%) Tj
+/F1 10 Tf
+1 0 0 1 48 354.5 Tm
+(transfer tax is active on non-exempt transfers, and no independent audit is claimed.) Tj
+/F1 10 Tf
+1 0 0 1 48 336.5 Tm
+(Approved project policies do not constitute financial, investment, legal, or tax advice,) Tj
+/F1 10 Tf
+1 0 0 1 48 322.5 Tm
+(or regulatory approval. Regulatory status varies by jurisdiction; participants are) Tj
+/F1 10 Tf
+1 0 0 1 48 308.5 Tm
+(responsible for complying with applicable local laws.) Tj
+/F1 9 Tf
+1 0 0 1 48 282.5 Tm
+(Draft updated: 2026-12-31  |  Contact: info@bharatcoin.online) Tj
+/F1 9 Tf
+1 0 0 1 48 269.5 Tm
+(Original Bharat_Coin_Whitepaper_v1.0.pdf preserved unchanged.) Tj
+/F1 8.5 Tf
+1 0 0 1 510 28 Tm
+(Page 3 of 3) Tj
+/F1 8.5 Tf
+1 0 0 1 48 28 Tm
+(Bharat Coin \(BHRT\) -- Whitepaper v1.1 DRAFT) Tj
+ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 10 0 R >>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000134 00000 n 
+0000000204 00000 n 
+0000000279 00000 n 
+0000000347 00000 n 
+0000003995 00000 n 
+0000004141 00000 n 
+0000007653 00000 n 
+0000007799 00000 n 
+0000011160 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R >>
+startxref
+11308
+%%EOF

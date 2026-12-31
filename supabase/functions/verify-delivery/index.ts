@@ -3,8 +3,8 @@ import { createAdminRpcClient, requireAdmin } from "../_shared/admin.ts";
 import { checkOrigin, corsHeaders, isTxHash, json as jsonResponse } from "../_shared/http.ts";
 import { parseIntegerTokenRaw } from "../_shared/workflow-rules.mjs";
 import { signDeliveryAttestation } from "../_shared/delivery-attestation.mjs";
+import { BHRT_CONTRACT, checkBhrtDeliveryTaxSafety } from "../_shared/delivery-tax.mjs";
 
-const BHRT_CONTRACT = "0x8e5d54b988062f962bb6e353044df73c91cb088f";
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const lower = (value: unknown) => typeof value === "string" ? value.toLowerCase() : "";
 
@@ -50,6 +50,18 @@ Deno.serve(async (req) => {
     };
     const chainId = await rpc("eth_chainId", []);
     if (lower(chainId) !== "0x38") return json({ error: "Verifier RPC is not connected to BNB Smart Chain" }, 502);
+    const taxSafety = await checkBhrtDeliveryTaxSafety({
+      rpc,
+      contractAddress: BHRT_CONTRACT,
+      from: treasury,
+      to: delivery.destination_wallet,
+    });
+    if (!taxSafety.safe) {
+      return json({
+        error: "Delivery source wallet is not tax-exempt while BHRT transfer tax is enabled; delivery would deduct 0.5% and fail exact-amount verification",
+        reason: taxSafety.reason,
+      }, 409);
+    }
     const [receipt, latestBlock] = await Promise.all([
       rpc("eth_getTransactionReceipt", [delivery.tx_hash]), rpc("eth_blockNumber", []),
     ]);

@@ -60,12 +60,12 @@
       <article class="trust-card">
         <small>TOTAL SUPPLY (ON-CHAIN totalSupply())</small>
         <h3>1,000,000,000 BHRT</h3>
-        <p>Raw units: <code>1000000000000000000000000000</code>. Presale allocation cap: <strong>400,000,000 BHRT</strong> (40% of total supply, including bonuses). No vesting schedule is claimed here unless officially published.</p>
+        <p>Raw units: <code>1000000000000000000000000000</code>. Presale allocation cap: <strong>400,000,000 BHRT</strong> (40%, including bonuses; unused portion remains in treasury). Remaining <strong>600,000,000 BHRT</strong> (60%) is reserved in treasury with no sub-allocation percentages assigned. <strong>No vesting</strong>; delivery target <strong>within 7 business days</strong> after verification and admin approval.</p>
       </article>
       <article class="trust-card">
         <small>CONTRACT OWNERSHIP (ON-CHAIN owner())</small>
         <code class="addr">0x2901fb75268dc9679a6f32c9f3281561a1dce171</code>
-        <p>Ownership is <strong>not renounced</strong> as of 2026-12-28. Users should review verified source code on BscScan to assess any owner-restricted permissions.</p>
+        <p>Ownership is <strong>not renounced</strong> as of 2026-12-31. No on-chain community governance is implemented. Verified source (Sourcify exact match, non-proxy) shows <strong>only two <code>onlyOwner</code> functions</strong>: <code>disableTaxForever()</code> and <code>renounceOwnership()</code>. No mint, burn, pause, blacklist, withdraw, or tax-increase functions exist. <strong>Active 0.5% transfer tax</strong> (<code>buyTax=25</code> + <code>sellTax=25</code>) applies to transfers between non-exempt wallets and routes to <code>taxWallet()</code>.</p>
       </article>
       <article class="trust-card">
         <small>AUDIT &amp; LIQUIDITY STATUS</small>
@@ -83,8 +83,12 @@
             <tr><td>Base price</td><td><code>0.27778 USDT / 1,000 BHRT</code></td><td>Server-side exact arithmetic (never browser-supplied)</td></tr>
             <tr><td>Bonus tier 1</td><td><code>5%</code></td><td>Order subtotal <strong>strictly above 50 USDT</strong></td></tr>
             <tr><td>Bonus tier 2</td><td><code>10%</code></td><td>Order subtotal <strong>strictly above 100 USDT</strong></td></tr>
-            <tr><td>Presale allocation cap</td><td><code>400,000,000 BHRT</code></td><td>Includes bonuses; enforced atomically with PostgreSQL advisory lock</td></tr>
-            <tr><td>BHRT delivery network</td><td><code>BNB Smart Chain (BEP-20)</code></td><td>Always delivered to the buyer's BSC receiving wallet regardless of payment chain</td></tr>
+            <tr><td>Presale allocation cap</td><td><code>400,000,000 BHRT</code></td><td>Includes bonuses; enforced atomically; unused portion remains in treasury</td></tr>
+            <tr><td>Non-presale supply</td><td><code>600,000,000 BHRT</code></td><td>Reserved in treasury; no sub-allocation percentages assigned</td></tr>
+            <tr><td>BHRT delivery network &amp; source</td><td><code>BSC (BEP-20)</code></td><td>Delivered from tax-exempt owner wallet <code>0x2901…171</code> (0.5% tax stays enabled)</td></tr>
+            <tr><td>Delivery target &amp; vesting</td><td>Within 7 business days</td><td>No vesting; immediate delivery after admin approval subject to 7-business-day target</td></tr>
+            <tr><td>Underpayment / Overpayment</td><td>Manual review</td><td>Underpayment held for buyer top-up; overpayment has no automatic extra BHRT</td></tr>
+            <tr><td>Wrong-network recovery</td><td>Best-effort only</td><td>No guaranteed refund or recovery</td></tr>
             <tr><td>Wallet separation</td><td>3 distinct roles</td><td>(1) Payment sender wallet, (2) Treasury receiving address, (3) BSC BHRT receiving wallet</td></tr>
             <tr><td>Quote validity</td><td>30 minutes</td><td>Exchange rates fetched server-side; stale (&gt;120s) and future-dated (&gt;30s) rates rejected</td></tr>
             <tr><td>Payment status</td><td><strong>Currently disabled</strong></td><td>All 6 methods remain disabled until live deployment and controlled tests are approved</td></tr>
@@ -140,6 +144,17 @@
     "total_supply_tokens": "1000000000",
     "on_chain_owner": "0x2901fb75268dc9679a6f32c9f3281561a1dce171",
     "ownership_renounced": false,
+    "is_proxy": false,
+    "source_verification": "sourcify_exact_match",
+    "only_owner_functions": ["disableTaxForever()", "renounceOwnership()"],
+    "transfer_tax_enabled": true,
+    "transfer_tax_bps_total": 50,
+    "buy_tax_bps": 25,
+    "sell_tax_bps": 25,
+    "tax_wallet": "0x2901fb75268dc9679a6f32c9f3281561a1dce171",
+    "can_mint_or_burn": false,
+    "can_pause_or_blacklist": false,
+    "can_increase_tax_or_change_tax_wallet": false,
     "independent_audit_published": false,
     "liquidity_lock_published": false
   },
@@ -148,7 +163,16 @@
     "bonus_over_50_usdt_percent": 5,
     "bonus_over_100_usdt_percent": 10,
     "allocation_cap_bhrt_inclusive": "400000000",
+    "unused_presale_policy": "remains_in_treasury",
+    "non_presale_reserved_bhrt": "600000000",
     "delivery_network": "BSC",
+    "delivery_source_wallet": "0x2901fb75268dc9679a6f32c9f3281561a1dce171",
+    "delivery_target": "within_7_business_days_after_verification_and_approval",
+    "vesting": "none",
+    "underpayment_policy": "hold_for_buyer_top_up",
+    "overpayment_policy": "manual_review_no_automatic_extra_bhrt",
+    "wrong_network_policy": "best_effort_only_no_guaranteed_refund",
+    "legal_review_status": "mandatory_indian_vda_fiu_ind_review_pending",
     "quote_expiry_minutes": 30,
     "public_payments_enabled": false
   },
@@ -157,7 +181,8 @@
     "email": "info@bharatcoin.online",
     "telegram": "https://t.me/BharatCoin_official",
     "x": "https://x.com/CoinBharat7234",
-    "whitepaper": "https://bharatcoin.online/Bharat_Coin_Whitepaper_v1.0.pdf"
+    "whitepaper": "https://bharatcoin.online/Bharat_Coin_Whitepaper_v1.1_DRAFT.pdf",
+    "whitepaper_original_v1": "https://bharatcoin.online/Bharat_Coin_Whitepaper_v1.0.pdf"
   }
 }</pre>
     </section>
@@ -165,7 +190,8 @@
     <section class="panel-block" id="contact">
       <h2>Official Documentation &amp; Contact</h2>
       <p>Email: <a class="text-link" href="mailto:info@bharatcoin.online">info@bharatcoin.online</a> ·
-      <a class="text-link" href="Bharat_Coin_Whitepaper_v1.0.pdf" target="_blank" rel="noopener">Project Whitepaper ↗</a> ·
+      <a class="text-link" href="Bharat_Coin_Whitepaper_v1.1_DRAFT.pdf" target="_blank" rel="noopener">Whitepaper draft (v1.1) ↗</a> ·
+      <a class="text-link" href="Bharat_Coin_Whitepaper_v1.0.pdf" target="_blank" rel="noopener">Archived v1.0 ↗</a> ·
       <a class="text-link" href="https://t.me/BharatCoin_official" target="_blank" rel="noopener">Telegram ↗</a> ·
       <a class="text-link" href="https://x.com/CoinBharat7234" target="_blank" rel="noopener">X ↗</a> ·
       <a class="text-link" href="legal.html">Privacy Policy &amp; Risk Disclosures</a></p>
